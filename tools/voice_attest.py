@@ -4,7 +4,7 @@
 клонування дозволене лише з явною згодою власника голосу.
 
     python tools/voice_attest.py --wav voice_refs/my_voice.wav ^
-        --recorded-by "andri" --source voice_refs/my_voice.m4a --consent
+        --recorded-by "<ім'я>" --source voice_refs/my_voice.m4a --consent
 """
 from __future__ import annotations
 

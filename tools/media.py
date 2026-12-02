@@ -10,18 +10,21 @@
     import media
 """
 import math
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 FPS = 24
 
-FFMPEG = r"C:/Users/andri/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.1-full_build/bin/ffmpeg.exe"
-FFPROBE = r"C:/Users/andri/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.1-full_build/bin/ffprobe.exe"
-if not Path(FFMPEG).exists():
-    FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
-if not Path(FFPROBE).exists():
-    FFPROBE = shutil.which("ffprobe") or "ffprobe"
+# Шляхи: змінні середовища FFMPEG_PATH / FFPROBE_PATH, потім PATH (shutil.which).
+# Зашитого домашнього шляху більше немає. Якщо нічого не знайдено — None; зрозумілу
+# помилку з порадою кидаємо ліниво, у момент фактичного виклику (щоб `import media`
+# і `run_pipeline.py --plan` працювали й на машині без ffmpeg).
+FFMPEG = os.environ.get("FFMPEG_PATH") or shutil.which("ffmpeg")
+FFPROBE = os.environ.get("FFPROBE_PATH") or shutil.which("ffprobe")
+
+COMFYUI_URL = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
 
 
 def ltx_frames(duration_s: float, fps: int = FPS) -> int:
@@ -35,6 +38,10 @@ def probe_duration(path) -> float:
     p = Path(path)
     if not p.exists():
         raise RuntimeError(f"probe_duration: файла не існує: {p}")
+    if not FFPROBE:
+        raise RuntimeError(
+            "probe_duration: ffprobe не знайдено. Встановіть ffmpeg і задайте змінну "
+            "середовища FFPROBE_PATH (або покладіть ffmpeg у PATH), потім повторіть")
     r = subprocess.run(
         [FFPROBE, "-v", "error", "-show_entries", "format=duration",
          "-of", "default=noprint_wrappers=1:nokey=1", str(p)],

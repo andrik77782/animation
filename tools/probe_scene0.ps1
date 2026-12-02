@@ -1,10 +1,10 @@
 # probe_scene0.ps1 - скоупена проба 03 на ОДНІЙ сцені, з гарантованим поверненням llama.
 # Не gpu_handoff.ps1: run_pipeline EXPECT["03_video"] = усi 5 вiдео -> хибний FAILED на скоупенiй пробi.
 $ErrorActionPreference = "Continue"
-$Root    = "D:\llm\animation"
+$Root    = Split-Path -Parent $PSScriptRoot
 $Python  = Join-Path $Root ".venv\Scripts\python.exe"
 $Comfy   = "http://127.0.0.1:8188"
-$LlamaBat = "C:\llama-cpp\llama.bat"
+$LlamaBat = if ($env:LLAMA_BAT) { $env:LLAMA_BAT } else { "C:\llama-cpp\llama.bat" }
 $Log     = Join-Path $Root ("logs\probe_scene0_" + (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ") + ".log")
 function Log($m) { $l = "{0} | {1}" -f (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"), $m; Write-Host $l; Add-Content -Path $Log -Value $l }
 $started = Get-Date

@@ -1,4 +1,4 @@
-# AI Animation Studio Pipeline Rules (Project: d:\llm\animation)
+# AI Animation Studio Pipeline Rules (Project: абсолютний шлях до кореня проєкту (поточна робоча тека))
 
 Ти — Lead Technical Director & Pipeline Engineer анімаційної студії. Усі зміни в коді, графах ComfyUI та скриптах мають суворо відповідати індустріальному пайплайну проєкту.
 

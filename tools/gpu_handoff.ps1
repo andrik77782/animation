@@ -18,7 +18,7 @@ $Root      = Split-Path -Parent $PSScriptRoot
 $Python    = Join-Path $Root ".venv\Scripts\python.exe"
 $Comfy     = "http://127.0.0.1:8188"
 $MinVramGiB = 13.5
-$LlamaBat   = "C:\llama-cpp\llama.bat"
+$LlamaBat   = if ($env:LLAMA_BAT) { $env:LLAMA_BAT } else { "C:\llama-cpp\llama.bat" }
 $LogDir     = Join-Path $Root "logs"
 
 $stamp  = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")

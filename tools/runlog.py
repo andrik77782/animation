@@ -22,9 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LOG_DIR = ROOT / "logs"
 
-FFPROBE = r"C:/Users/andri/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.1-full_build/bin/ffprobe.exe"
-if not Path(FFPROBE).exists():
-    FFPROBE = shutil.which("ffprobe") or "ffprobe"
+# tools/ у sys.path — щоб import media не залежав від того, хто викликав runlog
+# (run_pipeline.py вставляє його сам, але прямий виклик runlog — вже ні).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import media  # noqa: E402  — єдине джерело правди для ffmpeg/ffprobe
 
 
 def sha256_12(path) -> str:
@@ -45,7 +46,7 @@ def probe(path) -> dict:
         return {}
     try:
         r = subprocess.run(
-            [FFPROBE, "-v", "error", "-show_entries",
+            [media.FFPROBE, "-v", "error", "-show_entries",
              "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,nb_frames",
              "-of", "json", str(p)],
             capture_output=True, text=True, timeout=60,
