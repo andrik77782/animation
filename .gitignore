@@ -4,6 +4,11 @@ __pycache__/
 .env
 models/holos/*.pt
 models/holos/.cache/
+
+# T1: реальні записи голосу приватні — у git лишається лише атестація (.json)
+voice_refs/*.wav
+voice_refs/*.m4a
+voice_refs/*.mp3
 logs/*
 !logs/handoff_*.log
 !logs/latest.log
