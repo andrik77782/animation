@@ -66,3 +66,33 @@
 5. Окремий коміт `fix(T2): ...`.
 
 **Додаткова перевірка (-smoke, без GPU):** `import media, runlog` — `shutil.which` резолвить ffmpeg/ffprobe у той самий winget-шлях, `probe_duration(audio/scene_0.wav) = 2.950023`, `runlog.probe = 2.95`, `ltx_frames(2.95) = 89`, `COMFYUI_URL = http://127.0.0.1:8188`. Поточна поведінка не змінилася.
+
+---
+
+## T3. Тести для чистих функцiй — OK (за правкою ментора М6)
+
+Створено три тестовi модулi у `tests/` (unittest, без нових залежностей). Модулi, якi не сe пакети (`tools/media.py`, `02_generate_images.py`, `03_comfy_runner.py`), завантаженi через `importlib.util.spec_from_file_location`.
+
+- `tests/test_media.py` — `ltx_frames`: 3 контрольнi значення з логiв прогону (2.95 -> 89, 1.925 -> 65, 2.8 -> 81) + 20 тривалостей 0.5...12.0 на iнварiанти `frames % 8 == 1` та `frames/24 >= duration + 0.5`.
+- `tests/test_substitute.py` — `substitute` з `03_comfy_runner.py`: збереження типу числа (`int`), вбудований плейсхолдер, `RuntimeError` на незаповненому. Один тест `@unittest.expectedFailure` — ловить реальну вiдсутнiсть екранування лапок у вбудованому плейсхолдерi; **не виправляв у цiй задачi**, знiму позначку в T4.
+- `tests/test_prompts.py` — `parse_prompts` з `02_generate_images.py` на РЕАЛЬНОМУ `promts.txt`: 4 героi (`hero1`...`hero4`), сцени `scene_0`...`scene_4`, непорожнiй стилiстичний суфiкс; бонусом — кожне посилання сцени на героя резолвиться в таблицю героiв.
+- **М6 (правка ментора):** докстрінг `test_media.py` — «зподняння» -> «завантаження.»
+- **M6-зауваження ментора:** латинське `i` у кириличних словах у тестових докстрінгах (~38 токенiв) НЕ чiпав — це робота T9 (tokenize-замiтка), dry-run `git diff --stat` мае лишитися механiчним.
+- `_load()` продубльований у 3 файлах — лишається як є на T3; обєднаємо в `tests/_helpers.py`, коли T4 дозволить.
+- `tests/__init__.py` НЕ додавав — `discover` працює без нього (ментор перевiрив у т.ч. з iншого cwd).
+
+**Приймання (обидва iнтерпретатори — обидва зеленi):**
+
+| Команда | Iнтерпретатор | Результат |
+|---|---|---|
+| `python -m unittest discover -s tests -v` | system python 3.13.14 | `Ran 10 tests ... OK (expected failures=1)`, реальний exit 0 |
+| `.venv\Scripts\python.exe -m unittest discover -s tests` | venv 3.11.18 | `Ran 10 tests ... OK (expected failures=1)`, реальний exit 0 |
+| `python -m compileall -q -x "\.venv" .` | system python | exit 0, без помилок |
+| `python run_pipeline.py --plan` | system python | працює, 6 крокiв |
+| `git add -n tests/` | — | рiвно 3 файли (`__pycache__` у iгнорi) |
+
+Тестовi модулi не звертаються до GPU/ComfyUI/мережi — iмпорт офлайн усiх 6 модулiв (01, 02, 03, 03b, `tools/media`, `tools/runlog`) проходить, мережевi виклики лише всерединi функцiй, якi тестами не запускаються (librosa у venv немає — тестам не потрібен).
+
+Якір `expectedFailure` живий i легiтимний: ментор змоделював фiкс T4 (`json.dumps(str(v), ensure_ascii=False)[1:-1]`) — саме цей тест починає проходити, решта чотирьох лишаються зеленi.
+
+**Зауваження ментора на майбутнє:** `2>&1` у PowerShell дає хибний `NativeCommandError`/exit != 0, бо unittest пише прогрес у stderr — дивитись на реальний `$LASTEXITCODE` без редиректу.
