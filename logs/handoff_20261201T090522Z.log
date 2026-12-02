@@ -1,0 +1,171 @@
+2026-12-01 11:05:22 | === GPU handoff started (root=D:\llm\animation, auto=False, stopAfter02=True) ===
+2026-12-01 11:05:22 | stopping llama-server PID 26496
+2026-12-01 11:05:30 | vram_free = 14.05 GiB (need >= 13.5)
+2026-12-01 11:05:30 | --- 01_voice : run_pipeline.py --only 01_voice
+======================================================================
+  ¦¦++-=
+======================================================================
+  01_voice           -> 01_generate_voice.py 
+  [preflight] VRAM òiû¹ýþ 14.1/15.9 GiB × OK
+2026-12-01T09:05:31Z [pipeline][INFO ] ú¨þú¦ò=1 force=False stop_on_error=True
+2026-12-01T09:05:31Z [env][INFO ] python=3.11.18
+2026-12-01T09:05:31Z [env][INFO ] venv=D:\llm\animation\.venv
+2026-12-01T09:05:31Z [env][INFO ] comfyui=0.46.4
+2026-12-01T09:05:31Z [env][INFO ] vram_free_gib=14.68
+2026-12-01T09:05:31Z [env][INFO ] vram_total_gib=15.89
+2026-12-01T09:05:31Z [env][INFO ] torch_vram_total_gib=0.0
+2026-12-01T09:05:31Z [env][INFO ] gpu_processes=['17712, [N/A], C:\\Windows\\System32\\ApplicationFrameHost.exe\n6284, [N/A], C:\\Windows\\explorer.exe\n16780, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe\n16612, [N/A], C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\n22496, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n25056, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n9304, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\n2984, [N/A], C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe\n17548, [N/A], C:\\Users\\andri\\AppData\\Local\\Programs\\OpenCode Rune\\opencode-desktop.exe\n26752, [N/A], C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\n5636, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.YourPhone_1.26101.119.0_x64__8wekyb3d8bbwe\\PhoneExperienceHost.exe\n22332, [N/A], C:\\Users\\andri\\AppData\\Local\\Programs\\Comfy Desktop\\Comfy Desktop.exe\n22324, [N/A], C:\\Users\\andri\\AppData\\Local\\Comfy-Desktop\\ComfyUI-Installs\\ComfyUI\\standalone-env\\python.exe']
+
+2026-12-01T09:05:31Z [01_voice][INFO ] $ D:\llm\animation\.venv\Scripts\python.exe D:\llm\animation\01_generate_voice.py
+2026-12-01T09:05:37Z [01_voice][INFO ]   | W1201 11:05:37.891000 27508 .venv\Lib\site-packages\torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+2026-12-01T09:05:39Z [01_voice][INFO ]   | [ENGINE] holos | ref=my_voice.wav sha256=10eaced5dd60 dur=26.32s | scenes=5
+2026-12-01T09:05:44Z [01_voice][INFO ]   | [ENGINE] HolosTTS device=cuda | òñºôþòðýø¿ óþûþ¸¦ò=27
+2026-12-01T09:05:44Z [01_voice][INFO ]   | [1/5] narrator / clone:my_voice (speed=1): ïöð¢+þú-¿øª¨ ¢+þú ¦÷ óþû+þú ªð °ÿø¢+þú
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 2.950s (phonemes sha d18491a3e7e8)
+2026-12-01T09:06:01Z [01_voice][INFO ]   | [2/5] narrator / clone:my_voice (speed=1): ¦þ°+øò ¸þñ+¦ ÿ¦ôöð¢+þú.
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 1.925s (phonemes sha 3e6b044d922f)
+2026-12-01T09:06:01Z [01_voice][INFO ]   | [3/5] narrator / clone:my_voice (speed=1): - º ª+þüº ÿ¦ôöð¢ú+º ò¦ý óºû+ ¦ ÿþ ¸ðôú+º.
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 2.800s (phonemes sha a5778fed9be8)
+2026-12-01T09:06:01Z [01_voice][INFO ]   | [4/5] narrator / clone:my_voice (speed=1): =ðªøú+ð¦ ýð óþûú+ø ó¨+º°¦, + ñûºúð, ¸ûøòú+ø.
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 3.025s (phonemes sha 9ceb2cf85955)
+2026-12-01T09:06:01Z [01_voice][INFO ]   | [5/5] narrator / clone:my_voice (speed=1): - ôþ ¸+õñõ ýð þñ+¦ô ò¦ý ¸úûøú+ð¦ ¡+¦ûøù ¨+¦ô!
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 2.925s (phonemes sha 48e16d3591d6)
+2026-12-01T09:06:01Z [01_voice][INFO ]   | DEBUG collect_records: voices.engine='holos', engine='holos', voices dict engine key: ['engine', 'sample_rate', 'characters', 'scenes', 'default_character', 'reference', 'models_dir']
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 2.950s  start=0.000  end=2.950
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 1.925s  start=2.950  end=4.875
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 2.800s  start=4.875  end=7.675
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 3.025s  start=7.675  end=10.700
+2026-12-01T09:06:01Z [01_voice][INFO ]   |     -> 2.925s  start=10.700  end=13.625
+2026-12-01T09:06:01Z [01_voice][INFO ]   | [DONE] 5 ¸¡õý -> audio/scene_0..4.wav
+2026-12-01T09:06:01Z [01_voice][INFO ]   | [DONE] audio/full_dialogue.wav (13.625s), scenes.json þýþòûõýþ
+2026-12-01T09:06:03Z [01_voice][INFO ] exit=0 ª¨øòðû¦¸ª¹=31.6s
+
+======================================================================
+  ++¦-TLTT L¦T+LL¦T-T
+======================================================================
+2026-12-01T09:06:03Z [01_voice][INFO ] OK  scenes.json  bytes=3108 sha=f9c83c97bc52
+2026-12-01T09:06:03Z [01_voice][INFO ] OK  voices.json  bytes=848 sha=ecac31745c2c
+2026-12-01T09:06:03Z [01_voice][INFO ] OK  audio/full_dialogue.wav  bytes=600912 sha=f0e21eb28ae3 dur=13.625
+2026-12-01T09:06:03Z [01_voice][INFO ] OK  audio/scene_0.wav  bytes=130140 sha=bc2d9f1d2b35 dur=2.95
+2026-12-01T09:06:03Z [01_voice][INFO ] OK  audio/scene_1.wav  bytes=84938 sha=80afbd330d5a dur=1.925
+2026-12-01T09:06:03Z [01_voice][INFO ] OK  audio/scene_2.wav  bytes=123524 sha=0eced659887e dur=2.8
+2026-12-01T09:06:03Z [01_voice][INFO ] OK  audio/scene_3.wav  bytes=133448 sha=38c567ef8877 dur=3.025
+2026-12-01T09:06:03Z [01_voice][INFO ] OK  audio/scene_4.wav  bytes=129038 sha=21d3aad94bbd dur=2.925
+
+  [OK ] 01_voice
+
+LOG: D:\llm\animation\logs\pipeline_20261201_090531Z.log
+JSON: D:\llm\animation\logs\pipeline_20261201_090531Z.json
+(úþÿ¦¬: logs/latest.log, logs/latest.json)
+STATUS: OK
+2026-12-01 11:06:03 | --- 01_voice : exit 0
+2026-12-01 11:06:03 | --- 01b_verify_audio : run_pipeline.py --only 01b_verify_audio
+======================================================================
+  ¦¦++-=
+======================================================================
+  01b_verify_audio   -> verify_audio.py --quiet
+2026-12-01T09:06:03Z [pipeline][INFO ] ú¨þú¦ò=1 force=False stop_on_error=True
+2026-12-01T09:06:03Z [env][INFO ] python=3.11.18
+2026-12-01T09:06:03Z [env][INFO ] venv=D:\llm\animation\.venv
+2026-12-01T09:06:03Z [env][INFO ] comfyui=0.46.4
+2026-12-01T09:06:03Z [env][INFO ] vram_free_gib=14.68
+2026-12-01T09:06:03Z [env][INFO ] vram_total_gib=15.89
+2026-12-01T09:06:03Z [env][INFO ] torch_vram_total_gib=0.0
+2026-12-01T09:06:03Z [env][INFO ] gpu_processes=['17712, [N/A], C:\\Windows\\System32\\ApplicationFrameHost.exe\n6284, [N/A], C:\\Windows\\explorer.exe\n16780, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe\n16612, [N/A], C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\n22496, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n25056, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n9304, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\n2984, [N/A], C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe\n17548, [N/A], C:\\Users\\andri\\AppData\\Local\\Programs\\OpenCode Rune\\opencode-desktop.exe\n26752, [N/A], C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\n5636, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.YourPhone_1.26101.119.0_x64__8wekyb3d8bbwe\\PhoneExperienceHost.exe\n22332, [N/A], C:\\Users\\andri\\AppData\\Local\\Programs\\Comfy Desktop\\Comfy Desktop.exe\n22324, [N/A], C:\\Users\\andri\\AppData\\Local\\Comfy-Desktop\\ComfyUI-Installs\\ComfyUI\\standalone-env\\python.exe']
+
+2026-12-01T09:06:03Z [01b_verify_audio][INFO ] $ D:\llm\animation\.venv\Scripts\python.exe D:\llm\animation\verify_audio.py --quiet
+2026-12-01T09:06:10Z [01b_verify_audio][INFO ]   | W1201 11:06:10.081000 27364 .venv\Lib\site-packages\torch\distributed\elastic\multiprocessing\redirects.py:29] NOTE: Redirects are currently not supported in Windows or MacOs.
+2026-12-01T09:06:11Z [01b_verify_audio][INFO ]   | [verify_audio] OK: 5/5 scenes, full_dialogue 13.625s
+2026-12-01T09:06:12Z [01b_verify_audio][INFO ] exit=0 ª¨øòðû¦¸ª¹=8.7s
+
+======================================================================
+  ++¦-TLTT L¦T+LL¦T-T
+======================================================================
+
+  [OK ] 01b_verify_audio
+
+LOG: D:\llm\animation\logs\pipeline_20261201_090603Z.log
+JSON: D:\llm\animation\logs\pipeline_20261201_090603Z.json
+(úþÿ¦¬: logs/latest.log, logs/latest.json)
+STATUS: OK
+2026-12-01 11:06:12 | --- 01b_verify_audio : exit 0
+2026-12-01 11:06:12 | --- 02_images : run_pipeline.py --only 02_images --force
+======================================================================
+  ¦¦++-= (÷ ÿõ¨õ÷ðÿø¸þü --force)
+======================================================================
+  02_images          -> 02_generate_images.py --force
+  [preflight] VRAM òiû¹ýþ 14.1/15.9 GiB × OK
+2026-12-01T09:06:13Z [pipeline][INFO ] ú¨þú¦ò=1 force=True stop_on_error=True
+2026-12-01T09:06:13Z [env][INFO ] python=3.11.18
+2026-12-01T09:06:13Z [env][INFO ] venv=D:\llm\animation\.venv
+2026-12-01T09:06:13Z [env][INFO ] comfyui=0.46.4
+2026-12-01T09:06:13Z [env][INFO ] vram_free_gib=14.68
+2026-12-01T09:06:13Z [env][INFO ] vram_total_gib=15.89
+2026-12-01T09:06:13Z [env][INFO ] torch_vram_total_gib=0.0
+2026-12-01T09:06:13Z [env][INFO ] gpu_processes=['17712, [N/A], C:\\Windows\\System32\\ApplicationFrameHost.exe\n6284, [N/A], C:\\Windows\\explorer.exe\n16780, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe\n16612, [N/A], C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\n22496, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n25056, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n9304, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\n2984, [N/A], C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe\n17548, [N/A], C:\\Users\\andri\\AppData\\Local\\Programs\\OpenCode Rune\\opencode-desktop.exe\n26752, [N/A], C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\n5636, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.YourPhone_1.26101.119.0_x64__8wekyb3d8bbwe\\PhoneExperienceHost.exe\n22332, [N/A], C:\\Users\\andri\\AppData\\Local\\Programs\\Comfy Desktop\\Comfy Desktop.exe\n22324, [N/A], C:\\Users\\andri\\AppData\\Local\\Comfy-Desktop\\ComfyUI-Installs\\ComfyUI\\standalone-env\\python.exe']
+
+2026-12-01T09:06:13Z [02_images][INFO ] $ D:\llm\animation\.venv\Scripts\python.exe D:\llm\animation\02_generate_images.py --force
+2026-12-01T09:06:13Z [02_images][INFO ]   |   [preflight] VRAM ò¦û¹ýþ 14.1/15.9 GiB × OK
+2026-12-01T09:06:13Z [02_images][INFO ]   |   [gate] character_sheet_api.json: OK
+2026-12-01T09:06:14Z [02_images][INFO ]   |   [gate] keyframe_api.json: OK
+2026-12-01T09:06:14Z [02_images][INFO ]   | 
+2026-12-01T09:06:14Z [02_images][INFO ]   | [02a] Character sheets (4)  refs-mode=multiref
+2026-12-01T09:06:14Z [02_images][INFO ]   |   [sheet] hero1  seed=42  prompt=a small clever hedgehog hero with soft brown spines, big amber eyes, wearing a tiny handmade beige waistcoat, cheerful mischievous smile, 3D cartoon render, soft studio lighting, pastel colors, cute rounded shapes, big expressive eyes, cinematic depth of field, high detail
+2026-12-01T09:06:14Z [02_images][INFO ]   |   ComfyUI prompt_id: e67c345b-67bf-43f8-9fbf-369fc4e2dada
+2026-12-01T09:07:02Z [02_images][INFO ]   |   -> hero1.png
+2026-12-01T09:07:02Z [02_images][INFO ]   |   [sheet] hero2  seed=42  prompt=a large gentle father hedgehog with dark grey spines, round glasses, a knitted forest-green sweater, kind smile, 3D cartoon render, soft studio lighting, pastel colors, cute rounded shapes, big expressive eyes, cinematic depth of field, high detail
+2026-12-01T09:07:02Z [02_images][INFO ]   |   ComfyUI prompt_id: fdce4855-ad1e-40ea-a323-fe0c8ec08750
+2026-12-01T09:07:16Z [02_images][INFO ]   |   -> hero2.png
+2026-12-01T09:07:16Z [02_images][INFO ]   |   [sheet] hero3  seed=42  prompt=a kind mother hedgehog with light chestnut spines, a floral apron, soft pink cheeks, warm smile, 3D cartoon render, soft studio lighting, pastel colors, cute rounded shapes, big expressive eyes, cinematic depth of field, high detail
+2026-12-01T09:07:16Z [02_images][INFO ]   |   ComfyUI prompt_id: 9ad97258-74d0-4700-a93a-7b6c05bd677f
+2026-12-01T09:07:30Z [02_images][INFO ]   |   -> hero3.png
+2026-12-01T09:07:30Z [02_images][INFO ]   |   [sheet] hero4  seed=42  prompt=three tiny baby hedgehog guests with short spines, bright red and yellow scarves, curious happy faces, 3D cartoon render, soft studio lighting, pastel colors, cute rounded shapes, big expressive eyes, cinematic depth of field, high detail
+2026-12-01T09:07:30Z [02_images][INFO ]   |   ComfyUI prompt_id: 83e68c27-f186-49d3-bc38-af73de69c1a2
+2026-12-01T09:07:44Z [02_images][INFO ]   |   -> hero4.png
+2026-12-01T09:07:44Z [02_images][INFO ]   | 
+2026-12-01T09:07:44Z [02_images][INFO ]   | [02b] Keyframes (5)
+2026-12-01T09:07:44Z [02_images][INFO ]   |   [keyframe] scene_0  refs=1 [multiref] (hero1->slot1 s=1.00, 3 unused s=0.00)
+2026-12-01T09:07:44Z [02_images][INFO ]   |   ComfyUI prompt_id: 4b2ccd26-3c91-4264-8570-83d5bc1b47d2
+2026-12-01T09:07:53Z [02_images][INFO ]   | Traceback (most recent call last):
+2026-12-01T09:07:53Z [02_images][INFO ]   |   File "D:\llm\animation\02_generate_images.py", line 376, in <module>
+2026-12-01T09:07:53Z [02_images][INFO ]   |     main()
+2026-12-01T09:07:53Z [02_images][INFO ]   |   File "D:\llm\animation\02_generate_images.py", line 366, in main
+2026-12-01T09:07:53Z [02_images][INFO ]   |     run_graph(substitute(json.load(open(KEYFRAME_GRAPH, encoding="utf-8")), mapping), str(out))
+2026-12-01T09:07:53Z [02_images][INFO ]   |   File "D:\llm\animation\02_generate_images.py", line 197, in run_graph
+2026-12-01T09:07:53Z [02_images][INFO ]   |     raise RuntimeError(f"ComfyUI error: {m[1].get('exception_message', m)}")
+2026-12-01T09:07:53Z [02_images][INFO ]   | RuntimeError: ComfyUI error: Sizes of tensors must match except in dimension 1. Expected size 30720 but got size 4096 for tensor number 1 in the list.
+2026-12-01T09:07:53Z [02_images][INFO ]   | 
+2026-12-01T09:07:53Z [02_images][ERROR] exit=1 ª¨øòðû¦¸ª¹=99.9s
+2026-12-01T09:07:53Z [02_images][ERROR] ÷ºÿøý ¦¸¹ × ýð¸ªºÿýøù ú¨þú ýõ üðªøüõ ¸õý¸º
+
+======================================================================
+  ++¦-TLTT L¦T+LL¦T-T
+======================================================================
+2026-12-01T09:07:53Z [02_images][INFO ] OK  characters/hero1.png  bytes=1228176 sha=8350e4e4eac2
+2026-12-01T09:07:53Z [02_images][INFO ] OK  characters/hero2.png  bytes=1396222 sha=8e944ae56d48
+2026-12-01T09:07:53Z [02_images][INFO ] OK  characters/hero3.png  bytes=1370634 sha=a7132b8e3763
+2026-12-01T09:07:53Z [02_images][INFO ] OK  characters/hero4.png  bytes=1160711 sha=c2bb20ba0684
+2026-12-01T09:07:53Z [02_images][ERROR] BAD images/scene_0.png
+2026-12-01T09:07:53Z [02_images][ERROR] BAD images/scene_1.png
+2026-12-01T09:07:53Z [02_images][ERROR] BAD images/scene_2.png
+2026-12-01T09:07:53Z [02_images][ERROR] BAD images/scene_3.png
+2026-12-01T09:07:53Z [02_images][ERROR] BAD images/scene_4.png
+
+  [FAIL] 02_images
+
+  =+¦Lê LLãT-T:
+   - images/scene_0.png
+   - images/scene_1.png
+   - images/scene_2.png
+   - images/scene_3.png
+   - images/scene_4.png
+
+LOG: D:\llm\animation\logs\pipeline_20261201_090613Z.log
+JSON: D:\llm\animation\logs\pipeline_20261201_090613Z.json
+(úþÿ¦¬: logs/latest.log, logs/latest.json)
+STATUS: FAILED
+2026-12-01 11:07:53 | FAILED: 02_images exited with code 1
+2026-12-01 11:07:53 | unloading ComfyUI models before llama relaunch: ok
+2026-12-01 11:07:56 | vram_free before llama relaunch = 13.91 GiB
+2026-12-01 11:07:56 | bringing llama-server back up (C:\llama-cpp\llama.bat)
+2026-12-01 11:07:56 | log: D:\llm\animation\logs\handoff_20261201T090522Z.log

@@ -1,0 +1,8 @@
+{
+  "graph": "audio_workflow_api.json",
+  "graph_sha256": "3c7af0f9ab8b068ebbdb67ff577a270a03c0983c9cfe20deed532560a441a667",
+  "prompt": "cheerful playful children's background music, ukulele, acoustic guitar, soft claps, bright and light, storybook tone",
+  "seed": 42,
+  "duration": 17.208,
+  "created_at": "2026-12-02T14:14:28"
+}

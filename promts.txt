@@ -1,0 +1,22 @@
+=== СТИЛЬ (фіксований суфікс — рядок з коми, читає style_suffix()) ===
+, 3D cartoon render, soft studio lighting, pastel colors, cute rounded shapes, big expressive eyes, cinematic depth of field, high detail --ar 16:9
+
+=== ГЕРОЇ (character sheets — зовнішність незмінна в усіх кадрах) ===
+[hero1] a small clever hedgehog hero with soft brown spines, big amber eyes, wearing a tiny handmade beige waistcoat, cheerful mischievous smile
+[hero2] a large gentle father hedgehog with dark grey spines, round glasses, a knitted forest-green sweater, kind smile
+[hero3] a kind mother hedgehog with light chestnut spines, a floral apron, soft pink cheeks, warm smile
+[hero4] three tiny baby hedgehog guests with short spines, bright red and yellow scarves, curious happy faces
+
+=== СЦЕНИ ([scene_N] heroes: ... | prompt: статична композиція без руху) ===
+[scene_0] heroes: hero1 | prompt: hero1 standing on a sunny orchard path, holding a tiny stitched beige waistcoat in his paws
+[scene_1] heroes: hero1 | prompt: hero1 sitting on a wooden stump, happily trying on the beige waistcoat
+[scene_2] heroes: hero1 | prompt: hero1 on an orchard path wearing the beige waistcoat, baskets of fruit around
+[scene_3] heroes: hero1 | prompt: hero1 exactly matching his character sheet — soft brown spines across his back, NO grey quills, NO raccoon-like dark eye mask, warm brown face fur; three REAL fruits skewered on his raised spines: one yellow-green pear, one red apple, one purple plum, clearly visible as fruit, not buttons; facing the camera, gentle smile, same costume as sheet
+[scene_4] heroes: hero1 hero2 hero3 hero4 | prompt: hero1 at a long outdoor table with hero2 hero3 and hero4, all together for lunch
+
+=== MOTION ([motion_N] — ТІЛЬКИ рух камери/дії/міміки, читає 03_comfy_runner.py) ===
+[motion_0] slow dolly in, the hedgehog looks up at the camera and smiles
+[motion_1] gentle push in, the hedgehog buttons the waistcoat and pats it with his paws
+[motion_2] slow tracking shot from the side as the hedgehog walks forward
+[motion_3] static camera, the hedgehog turns around showing the fruit on his spines
+[motion_4] slow crane up revealing the whole family sitting together at the table

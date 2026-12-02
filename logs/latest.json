@@ -1,0 +1,58 @@
+{
+  "tag": "pipeline",
+  "started_utc": "20261202_144147Z",
+  "finished_utc": "20261202_144150Z",
+  "status": "ok",
+  "events": [
+    {
+      "ts": "2026-12-02T14:41:48Z",
+      "step": "04_assemble",
+      "event": "start",
+      "cmd": [
+        "D:\\llm\\animation\\.venv\\Scripts\\python.exe",
+        "D:\\llm\\animation\\04_assemble.py"
+      ],
+      "args": []
+    },
+    {
+      "ts": "2026-12-02T14:41:50Z",
+      "step": "04_assemble",
+      "event": "finish",
+      "exit_code": 0,
+      "seconds": 2.8,
+      "tail": [
+        "Scene video lengths @ 24fps: [3.708, 2.708, 3.375, 3.708, 3.708] total 17.208s",
+        "Assembling final cartoon ...",
+        "",
+        "Done! Final cartoon saved to: D:\\llm\\animation\\output\\cartoon.mp4"
+      ]
+    },
+    {
+      "ts": "2026-12-02T14:41:50Z",
+      "step": "04_assemble",
+      "event": "artifact",
+      "ok": true,
+      "path": "output/cartoon.mp4",
+      "exists": true,
+      "bytes": 4135039,
+      "sha256_12": "8167e79e19fa",
+      "duration": 17.208,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1280,
+          "height": 704,
+          "r_frame_rate": "24/1",
+          "nb_frames": "413"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "nb_frames": "372"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "engine": "holos",
+  "sample_rate": 22050,
+  "reference": {
+    "wav": "voice_refs/my_voice.wav",
+    "attestation": "voice_refs/my_voice.json"
+  },
+  "models_dir": "models/holos",
+  "default_character": "narrator",
+  "characters": {
+    "narrator": {
+      "speed": 1.0,
+      "voice": "Lada",
+      "stress": "Dictionary"
+    },
+    "hero1": {
+      "speed": 1.0,
+      "voice": "Tetiana",
+      "stress": "Dictionary"
+    },
+    "hero2": {
+      "speed": 1.0,
+      "voice": "Mykyta",
+      "stress": "Dictionary"
+    },
+    "hero3": {
+      "speed": 1.0,
+      "voice": "Oleksa",
+      "stress": "Dictionary"
+    },
+    "hero4": {
+      "speed": 1.0,
+      "voice": "Dmytro",
+      "stress": "Dictionary"
+    }
+  },
+  "scenes": {
+    "0": "narrator",
+    "1": "narrator",
+    "2": "narrator",
+    "3": "narrator",
+    "4": "narrator"
+  }
+}

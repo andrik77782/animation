@@ -1,0 +1,103 @@
+2026-12-02 16:39:23 | === run_tail started ===
+2026-12-02 16:39:23 | stopping llama-server PID 13796
+2026-12-02 16:39:31 | --- 03_video_scene3 : 03_comfy_runner.py --only-video --scene 3 --force   (budget 30 min)
+  [info] ����� --only video: ���� �������� ����� �� ������.
+  [info] ����� --scene 3: ���� �� �����, ��� �� ������
+  [preflight] VRAM ����� 14.4/15.9 GiB � OK
+  [preflight] RAM ����� 79.2/95.1 GiB � OK
+  [gate] video_i2v_api.json: OK
+  [gate] audio_workflow_api.json: OK
+[VIDEO] video_i2v_api.json -> videos/
+  [IMG] scene_3.png -> scene_3.png
+  [AUD] scene_3.wav -> scene_3.wav
+  [SEND] scene_3: frames=89  prompt=static camera, the hedgehog turns around showing the fruit on his spines
+  ComfyUI prompt_id: b4aa6cdd-e24f-44fa-a2aa-932873dd857f
+  [OK] saved D:\llm\animation\videos\scene_3_LTX_2.3_i2v_00007_.mp4
+  -> scene_3.mp4 (3.708s, audio 3.025s)
+[AUDIO] audio_workflow_api.json -> audio/background.wav
+  [skip] ���i�-���� ��������� (--only-video)
+[03] DONE: 1 video(s) + background.wav -> ��� 03b_lipsync.py
+2026-12-02 16:41:46 | --- 03_video_scene3 : exit 0
+2026-12-02 16:41:46 | --- 03b_lipsync : run_pipeline.py --only 03b_lipsync --force   (budget 40 min)
+======================================================================
+  ���ò� (� ����������� --force)
+======================================================================
+  03b_lipsync        -> 03b_lipsync.py --force
+2026-12-02T14:41:46Z [pipeline][INFO ] �����=1 force=True stop_on_error=True
+2026-12-02T14:41:46Z [env][INFO ] python=3.11.18
+2026-12-02T14:41:46Z [env][INFO ] venv=D:\llm\animation\.venv
+2026-12-02T14:41:46Z [env][INFO ] comfyui=0.46.4
+2026-12-02T14:41:46Z [env][INFO ] vram_free_gib=9.8
+2026-12-02T14:41:46Z [env][INFO ] vram_total_gib=15.89
+2026-12-02T14:41:46Z [env][INFO ] torch_vram_total_gib=4.88
+2026-12-02T14:41:46Z [env][INFO ] gpu_processes=['5972, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\CrossDeviceResume.exe\n4500, [N/A], C:\\Windows\\explorer.exe\n10044, [N/A], C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe\n9964, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\n10324, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n8620, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n12604, [N/A], C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.45\\msedgewebview2.exe\n13616, [N/A], C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.45\\msedgewebview2.exe\n16000, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe\n19896, [N/A], C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\n21164, [N/A], C:\\Program Files\\WindowsApps\\AdvancedMicroDevicesInc-2.AMDRadeonSoftware_10.24.30026.0_x64__0a9344xs7nr4m\\radeonsoftware\\AMDRSSrcExt.exe\n19208, [N/A], C:\\Program Files\\WindowsApps\\9426MICRO-STARINTERNATION.MSICenter_2.0.76.0_x64__kzh8wxbdkxb8p\\DCv2\\DCv2.exe\n10120, [N/A], C:\\Program Files\\WindowsApps\\MicrosoftWindows.Client.WebExperience_526.28801.60.0_x64__cw5n1h2txyewy\\WidgetBoard.exe\n10004, [N/A], C:\\Windows\\System32\\ApplicationFrameHost.exe\n10296, [N/A], C:\\Windows\\ImmersiveControlPanel\\SystemSettings.exe\n18824, [N/A], C:\\Users\\andri\\AppData\\Local\\Programs\\OpenCode Rune\\opencode-desktop.exe\n5124, [N/A], C:\\Windows\\SystemApps\\ShellExperienceHost_cw5n1h2txyewy\\ShellExperienceHost.exe\n2020, [N/A], C:\\Users\\andri\\AppData\\Local\\Comfy-Desktop\\ComfyUI-Installs\\ComfyUI\\standalone-env\\python.exe\n14148, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.ScreenSketch_11.2609.15.0_x64__8wekyb3d8bbwe\\SnippingTool\\SnippingTool.exe\n14304, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.YourPhone_1.26101.119.0_x64__8wekyb3d8bbwe\\PhoneExperienceHost.exe\n4596, [N/A], C:\\Program Files\\RustDesk\\rustdesk.exe\n20908, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\\WindowsTerminal.exe\n14176, [N/A], C:\\Windows\\System32\\ShellHost.exe']
+2026-12-02T14:41:46Z [03b_lipsync][INFO ] $ D:\llm\animation\.venv\Scripts\python.exe D:\llm\animation\03b_lipsync.py --force
+2026-12-02T14:41:46Z [03b_lipsync][INFO ]   | [lipsync] scene_0: scene_0.mp4 (3.71s) + scene_0.wav (2.95s)
+2026-12-02T14:41:46Z [03b_lipsync][INFO ]   |   -> scene_0_lipsync.mp4
+2026-12-02T14:41:46Z [03b_lipsync][INFO ]   | [lipsync] scene_1: scene_1.mp4 (2.71s) + scene_1.wav (1.93s)
+2026-12-02T14:41:46Z [03b_lipsync][INFO ]   |   -> scene_1_lipsync.mp4
+2026-12-02T14:41:46Z [03b_lipsync][INFO ]   | [lipsync] scene_2: scene_2.mp4 (3.38s) + scene_2.wav (2.80s)
+2026-12-02T14:41:46Z [03b_lipsync][INFO ]   |   -> scene_2_lipsync.mp4
+2026-12-02T14:41:47Z [03b_lipsync][INFO ]   | [lipsync] scene_3: scene_3.mp4 (3.71s) + scene_3.wav (3.03s)
+2026-12-02T14:41:47Z [03b_lipsync][INFO ]   |   -> scene_3_lipsync.mp4
+2026-12-02T14:41:47Z [03b_lipsync][INFO ]   | [lipsync] scene_4: scene_4.mp4 (3.71s) + scene_4.wav (2.93s)
+2026-12-02T14:41:47Z [03b_lipsync][INFO ]   |   -> scene_4_lipsync.mp4
+2026-12-02T14:41:47Z [03b_lipsync][INFO ]   | 
+2026-12-02T14:41:47Z [03b_lipsync][INFO ]   | [03b] DONE: 5 ����� -> ��� 04_assemble.py
+2026-12-02T14:41:47Z [03b_lipsync][INFO ] exit=0 ���������=0.7s
+======================================================================
+  ���-���� �������Ҳ�
+======================================================================
+2026-12-02T14:41:47Z [03b_lipsync][INFO ] OK  videos/scene_0_lipsync.mp4  bytes=707263 sha=f36669934eb7 dur=3.708
+2026-12-02T14:41:47Z [03b_lipsync][INFO ] OK  videos/scene_1_lipsync.mp4  bytes=509082 sha=32f0af6493d2 dur=2.708
+2026-12-02T14:41:47Z [03b_lipsync][INFO ] OK  videos/scene_2_lipsync.mp4  bytes=809197 sha=01c6fd8d78d1 dur=3.375
+2026-12-02T14:41:47Z [03b_lipsync][INFO ] OK  videos/scene_3_lipsync.mp4  bytes=1823604 sha=7ca4c15e7782 dur=3.708
+2026-12-02T14:41:47Z [03b_lipsync][INFO ] OK  videos/scene_4_lipsync.mp4  bytes=1479207 sha=1a5c8b1e9472 dur=3.708
+  [OK ] 03b_lipsync
+LOG: D:\llm\animation\logs\pipeline_20261202_144146Z.log
+JSON: D:\llm\animation\logs\pipeline_20261202_144146Z.json
+(��ﳿ: logs/latest.log, logs/latest.json)
+STATUS: OK
+2026-12-02 16:41:47 | --- 03b_lipsync : exit 0
+2026-12-02 16:41:47 | --- 04_assemble : run_pipeline.py --only 04_assemble   (budget 15 min)
+======================================================================
+  ���ò�
+======================================================================
+  04_assemble        -> 04_assemble.py 
+2026-12-02T14:41:47Z [pipeline][INFO ] �����=1 force=False stop_on_error=True
+2026-12-02T14:41:48Z [env][INFO ] python=3.11.18
+2026-12-02T14:41:48Z [env][INFO ] venv=D:\llm\animation\.venv
+2026-12-02T14:41:48Z [env][INFO ] comfyui=0.46.4
+2026-12-02T14:41:48Z [env][INFO ] vram_free_gib=9.8
+2026-12-02T14:41:48Z [env][INFO ] vram_total_gib=15.89
+2026-12-02T14:41:48Z [env][INFO ] torch_vram_total_gib=4.88
+2026-12-02T14:41:48Z [env][INFO ] gpu_processes=['5972, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\CrossDeviceResume.exe\n4500, [N/A], C:\\Windows\\explorer.exe\n10044, [N/A], C:\\Windows\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe\n9964, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\SearchHost.exe\n10324, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n8620, [N/A], C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\CEF\\NVIDIA Overlay.exe\n12604, [N/A], C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.45\\msedgewebview2.exe\n13616, [N/A], C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\158.0.4370.45\\msedgewebview2.exe\n16000, [N/A], C:\\Windows\\SystemApps\\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\\TextInputHost.exe\n19896, [N/A], C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\n21164, [N/A], C:\\Program Files\\WindowsApps\\AdvancedMicroDevicesInc-2.AMDRadeonSoftware_10.24.30026.0_x64__0a9344xs7nr4m\\radeonsoftware\\AMDRSSrcExt.exe\n19208, [N/A], C:\\Program Files\\WindowsApps\\9426MICRO-STARINTERNATION.MSICenter_2.0.76.0_x64__kzh8wxbdkxb8p\\DCv2\\DCv2.exe\n10120, [N/A], C:\\Program Files\\WindowsApps\\MicrosoftWindows.Client.WebExperience_526.28801.60.0_x64__cw5n1h2txyewy\\WidgetBoard.exe\n10004, [N/A], C:\\Windows\\System32\\ApplicationFrameHost.exe\n10296, [N/A], C:\\Windows\\ImmersiveControlPanel\\SystemSettings.exe\n18824, [N/A], C:\\Users\\andri\\AppData\\Local\\Programs\\OpenCode Rune\\opencode-desktop.exe\n5124, [N/A], C:\\Windows\\SystemApps\\ShellExperienceHost_cw5n1h2txyewy\\ShellExperienceHost.exe\n2020, [N/A], C:\\Users\\andri\\AppData\\Local\\Comfy-Desktop\\ComfyUI-Installs\\ComfyUI\\standalone-env\\python.exe\n14148, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.ScreenSketch_11.2609.15.0_x64__8wekyb3d8bbwe\\SnippingTool\\SnippingTool.exe\n14304, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.YourPhone_1.26101.119.0_x64__8wekyb3d8bbwe\\PhoneExperienceHost.exe\n4596, [N/A], C:\\Program Files\\RustDesk\\rustdesk.exe\n20908, [N/A], C:\\Program Files\\WindowsApps\\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\\WindowsTerminal.exe\n14176, [N/A], C:\\Windows\\System32\\ShellHost.exe']
+2026-12-02T14:41:48Z [04_assemble][INFO ] $ D:\llm\animation\.venv\Scripts\python.exe D:\llm\animation\04_assemble.py
+2026-12-02T14:41:48Z [04_assemble][INFO ]   | Scene video lengths @ 24fps: [3.708, 2.708, 3.375, 3.708, 3.708] total 17.208s
+2026-12-02T14:41:48Z [04_assemble][INFO ]   | Assembling final cartoon ...
+2026-12-02T14:41:50Z [04_assemble][INFO ]   | 
+2026-12-02T14:41:50Z [04_assemble][INFO ]   | Done! Final cartoon saved to: D:\llm\animation\output\cartoon.mp4
+2026-12-02T14:41:50Z [04_assemble][INFO ] exit=0 ���������=2.8s
+======================================================================
+  ���-���� �������Ҳ�
+======================================================================
+2026-12-02T14:41:50Z [04_assemble][INFO ] OK  output/cartoon.mp4  bytes=4135039 sha=8167e79e19fa dur=17.208
+  [OK ] 04_assemble
+LOG: D:\llm\animation\logs\pipeline_20261202_144147Z.log
+JSON: D:\llm\animation\logs\pipeline_20261202_144147Z.json
+(��ﳿ: logs/latest.log, logs/latest.json)
+STATUS: OK
+2026-12-02 16:41:51 | --- 04_assemble : exit 0
+2026-12-02 16:41:51 | === FINAL GATE: lipsync durations vs 8k+1 budgets (+-0.05 each, sum +-0.15) ===
+2026-12-02 16:41:51 | scene_0: ffprobe 3.708 s vs expected 3.708 (delta 0.000) -> OK
+2026-12-02 16:41:51 | scene_1: ffprobe 2.708 s vs expected 2.708 (delta 0.000) -> OK
+2026-12-02 16:41:51 | scene_2: ffprobe 3.375 s vs expected 3.375 (delta 0.000) -> OK
+2026-12-02 16:41:51 | scene_3: ffprobe 3.708 s vs expected 3.708 (delta 0.000) -> OK
+2026-12-02 16:41:51 | scene_4: ffprobe 3.708 s vs expected 3.708 (delta 0.000) -> OK
+2026-12-02 16:41:51 | SUM: 17.208 s vs expected 17.208 (delta 0.000) -> OK
+2026-12-02 16:41:51 | cartoon.mp4 present: 4135039 bytes, 17.208 s
+2026-12-02 16:41:51 | === run_tail OK ===
+2026-12-02 16:41:51 | unloading ComfyUI models before llama relaunch: ok
+2026-12-02 16:41:54 | bringing llama-server back up (C:\llama-cpp\llama.bat)
+2026-12-02 16:41:57 | wall clock = 154 s
+2026-12-02 16:41:57 | log: D:\llm\animation\logs\run_tail_20261202T143923Z.log

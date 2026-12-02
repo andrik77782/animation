@@ -1,0 +1,321 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "krea2_turbo_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_title": "Krea2 Turbo (base)"
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "cpu"
+    },
+    "_title": "Qwen3-VL 4B (krea2)"
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "_title": "Qwen-Image VAE"
+  },
+  "4": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "krea2_style_reference.safetensors",
+      "strength_model": 1
+    },
+    "_title": "Krea2 style-reference LoRA (з blueprint)"
+  },
+  "6": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "{{IMAGE_1}}"
+    },
+    "_title": "Ref sheet 1"
+  },
+  "7": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "{{IMAGE_2}}"
+    },
+    "_title": "Ref sheet 2"
+  },
+  "8": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "{{IMAGE_3}}"
+    },
+    "_title": "Ref sheet 3"
+  },
+  "9": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "{{IMAGE_4}}"
+    },
+    "_title": "Ref sheet 4"
+  },
+  "10": {
+    "class_type": "ImageScaleToMaxDimension",
+    "inputs": {
+      "image": [
+        "6",
+        0
+      ],
+      "upscale_method": "area",
+      "largest_size": 1024
+    },
+    "_title": "Scale ref 1"
+  },
+  "11": {
+    "class_type": "ImageScaleToMaxDimension",
+    "inputs": {
+      "image": [
+        "7",
+        0
+      ],
+      "upscale_method": "area",
+      "largest_size": 1024
+    },
+    "_title": "Scale ref 2"
+  },
+  "12": {
+    "class_type": "ImageScaleToMaxDimension",
+    "inputs": {
+      "image": [
+        "8",
+        0
+      ],
+      "upscale_method": "area",
+      "largest_size": 1024
+    },
+    "_title": "Scale ref 3"
+  },
+  "13": {
+    "class_type": "ImageScaleToMaxDimension",
+    "inputs": {
+      "image": [
+        "9",
+        0
+      ],
+      "upscale_method": "area",
+      "largest_size": "{{REF_SIZE_4}}"
+    },
+    "_title": "Scale ref 4"
+  },
+  "14": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "{{PROMPT}}"
+    },
+    "_title": "Positive (Krea2 native template)"
+  },
+  "15": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "lowres, bad anatomy, extra limbs, text, watermark, blurry"
+    },
+    "_title": "Negative (unused at cfg=1)"
+  },
+  "20": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "width": 1280,
+      "height": 720,
+      "batch_size": 1
+    },
+    "_title": "Empty latent 720p"
+  },
+  "21": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "seed": "{{SEED}}",
+      "steps": 8,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "positive": [
+        "28",
+        0
+      ],
+      "negative": [
+        "15",
+        0
+      ],
+      "latent_image": [
+        "20",
+        0
+      ],
+      "denoise": 1
+    },
+    "_title": "KSampler"
+  },
+  "22": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "21",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_title": "VAE decode"
+  },
+  "23": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "22",
+        0
+      ],
+      "filename_prefix": "{{PREFIX}}"
+    },
+    "_title": "Save keyframe"
+  },
+  "28": {
+    "class_type": "FluxKontextMultiReferenceLatentMethod",
+    "inputs": {
+      "conditioning": [
+        "43",
+        0
+      ],
+      "reference_latents_method": "index_timestep_zero"
+    },
+    "_title": "Ref method"
+  },
+  "30": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "10",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_title": "VAE ref 1"
+  },
+  "31": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "11",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_title": "VAE ref 2"
+  },
+  "32": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "12",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_title": "VAE ref 3"
+  },
+  "33": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "13",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_title": "VAE ref 4"
+  },
+  "40": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "14",
+        0
+      ],
+      "latent": [
+        "30",
+        0
+      ]
+    },
+    "_title": "ref 1"
+  },
+  "41": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "40",
+        0
+      ],
+      "latent": [
+        "31",
+        0
+      ]
+    },
+    "_title": "ref 2"
+  },
+  "42": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "41",
+        0
+      ],
+      "latent": [
+        "32",
+        0
+      ]
+    },
+    "_title": "ref 3"
+  },
+  "43": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "42",
+        0
+      ],
+      "latent": [
+        "33",
+        0
+      ]
+    },
+    "_title": "ref 4"
+  }
+}

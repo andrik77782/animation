@@ -1,0 +1,49 @@
+{
+  "thresholds": {
+    "identity_min_cos": 0.45,
+    "identity_preset_margin": 0.1,
+    "reference_max_preset_cos": 0.85
+  },
+  "reference": {
+    "path": "D:\\llm\\animation\\voice_refs\\my_voice.wav",
+    "nearest_preset": "Speaker_21",
+    "cos_to_nearest_preset": 0.476223
+  },
+  "scenes": [
+    {
+      "id": 0,
+      "cos_to_reference": 0.641503,
+      "nearest_preset": "Speaker_21",
+      "cos_to_nearest_preset": 0.349526,
+      "preset_margin": 0.291978
+    },
+    {
+      "id": 1,
+      "cos_to_reference": 0.53052,
+      "nearest_preset": "Speaker_56",
+      "cos_to_nearest_preset": 0.342529,
+      "preset_margin": 0.187992
+    },
+    {
+      "id": 2,
+      "cos_to_reference": 0.653372,
+      "nearest_preset": "Speaker_18",
+      "cos_to_nearest_preset": 0.369979,
+      "preset_margin": 0.283393
+    },
+    {
+      "id": 3,
+      "cos_to_reference": 0.680191,
+      "nearest_preset": "Speaker_34",
+      "cos_to_nearest_preset": 0.363196,
+      "preset_margin": 0.316994
+    },
+    {
+      "id": 4,
+      "cos_to_reference": 0.66305,
+      "nearest_preset": "Speaker_16",
+      "cos_to_nearest_preset": 0.37073,
+      "preset_margin": 0.292321
+    }
+  ]
+}

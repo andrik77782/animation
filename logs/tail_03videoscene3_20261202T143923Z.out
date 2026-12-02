@@ -1,0 +1,20 @@
+﻿  [info] ����� --only video: ���� �������� ����� �� ������.
+  [info] ����� --scene 3: ���� �� �����, ��� �� ������
+  [preflight] VRAM ����� 14.4/15.9 GiB � OK
+  [preflight] RAM ����� 79.2/95.1 GiB � OK
+  [gate] video_i2v_api.json: OK
+  [gate] audio_workflow_api.json: OK
+
+[VIDEO] video_i2v_api.json -> videos/
+  [IMG] scene_3.png -> scene_3.png
+  [AUD] scene_3.wav -> scene_3.wav
+  [SEND] scene_3: frames=89  prompt=static camera, the hedgehog turns around showing the fruit on his spines
+  ComfyUI prompt_id: b4aa6cdd-e24f-44fa-a2aa-932873dd857f
+  [OK] saved D:\llm\animation\videos\scene_3_LTX_2.3_i2v_00007_.mp4
+  -> scene_3.mp4 (3.708s, audio 3.025s)
+
+[AUDIO] audio_workflow_api.json -> audio/background.wav
+  [skip] ���i�-���� ��������� (--only-video)
+
+[03] DONE: 1 video(s) + background.wav -> ��� 03b_lipsync.py
+
