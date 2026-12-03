@@ -200,3 +200,52 @@
 - Додано документуючий тест `test_inline_comment_absorbed`: inline-коментар поглинається у значення (`KEY=x # c` → `'x # c'`) — інструкція обрізання не вимагала, зафіксовано фактичну поведінку.
 - **Задокументовано (код не чіпав, з вердикту ментора):** перший збіг ключа виграє (dotenv за звичаєм — останній); тестовий набід відтепер ТРАНЗИТИВНО потребує `mcp`+`openai` (обидва інтерпретатори мають — зараз чисто, але це нова залежність сути тестів); `api_key` заморожений у момент імпорту модуля — `.env`, доданий після старту сервера, підхопить лише перезапуск (пре-екзистинг).
 - **Приймання після follow-up (обидва інтерпретатори):** `python -m unittest discover -s tests` → `Ran 35 tests ... OK` exit 0 (system 3.13.14 і `.venv` 3.11.18); `compileall` exit 0; `run_pipeline --plan` exit 0.
+
+---
+
+## T8 (необов'язкова). Розбити `main()` у `03_comfy_runner.py` — SKIPPED (рішення техліда)
+
+- Не робимо. Причина техліда: нульове тестове покриття на місці правки (main() з `--force`/`--only-video`/`--only-audio`/`--scene` і спільним станом `background` статично не доведеш); єдиний реальний тест пайплайну — повний прогін з живим ComfyUI (він нижче, у списку для людини); власне правило інструкції: опційний рефакторинг, що нічого не чинить, за замовчуванням не робиться.
+- `03_comfy_runner.py` після T4/T4-followup лишається як є — без переписування `main()`.
+
+---
+
+## T9 (необов'язкова). Латинська `i` в українських словах — SKIPPED (рішення техліда)
+
+- Не робимо: косметика без тестового покриття, десятки файлів заради `i→і` у коментарях. Повернення — лише якщо людина після відповіді на обірваний рядок `PROJECT_GOAL.md` сама захоче єдиний косметичний пас разом із вклеюванням діфу T7.
+- Токени з `tests/` (зауваження М6 з T3) лишаються як є до того рішення.
+
+---
+
+# Зведена таблиця підсумку (фінальний підпис техліда — усі green-статуси перевірені ним особисто)
+
+| Задача | Статус | Коміт |
+|---|---|---|
+| Phase 0 — baseline (compileall, --plan) | OK | `b5cde8a` |
+| T1 — voice_refs: приватні аудіо з індексу, README, ignore | OK | `dac405a` |
+| T2 — hardcode-шляхи → env/PATH/PSScriptRoot (правки М1–М5) | OK | `8fd7bf8` |
+| T3 — тести чистих функцій ltx_frames/substitute/parse_prompts (М6) | OK | `e05da4d` |
+| T4 — спільний `tools/comfy.py` (+order_candidates, escape, network-retry, /interrupt) | OK | `7bf97e5` |
+| T4-followup — /interrupt `prompt_id`; прибрано мертві VALIDATOR/MEDIA_EXTS/download_output | OK | `70cd79d` |
+| T5 — mentor_mcp hardening (stderr-log, MENTOR_MODELS, парсер .env, project_root, 40k) | OK | `99b77ac` |
+| T5-followup — classify_error: статус першим; utf-8-sig; +3 тести | OK | `a4f0981` |
+| T6 — .gitignore: шаблони замість переліку; LFS — пропозиція людині | OK | `7bd8b23` |
+| T7 — escalations/doc-sync.md (діф 3b затверджено; канон = AGENTS.md) | OK (ескалація) | `7e1b4e9` |
+| T8 — розбити main() у 03 | SKIPPED (рішення техліда) | — |
+| T9 — латинська i→і в коментарях | SKIPPED (рішення техліда) | — |
+
+**Фінальне приймання стану гілки (прогнано виконавцем після `a4f0981`, підтверджено ментором):**
+- `python -m unittest discover -s tests` → `Ran 35 tests ... OK`, exit 0 — на system python 3.13.14 і на `.venv` 3.11.18, без expected failures
+- `python -m compileall -q -x "\.venv" .` → exit 0; `python run_pipeline.py --plan` → exit 0
+- `git grep -nE "^def (substitute|upload|upload_file|gate_validate|die)\b"` → лише `tools/comfy.py` (4 визначення)
+- `git ls-files logs` → 11 файлів (не зменшилось); `check-ignore`-приклади з T6 збігаються
+- Робоче дерево чисте; `FIX_INSTRUCTIONS.md` навмисно не комітиться (інструкція виконавцю); чужий untracked `.agents/` не чіпаний
+- Мережеві/графові перевірки ментора: `validate_workflow.py` на всіх 4 графах проти живого ComfyUI — exit 0 (це його зона, не моя)
+- Інцидент: під час перезавантаження середовища з диску зникали `.env.example` і обидва `.clinerules/*.md` — відновлено з HEAD (`git checkout --`), збіг з індексом підтверджено
+
+## Лише для людини (4 пункти за вердиктом техліда)
+
+1. **Перепис історії git (T1):** `voice_refs/my_voice.wav`/`.m4a` лишаються в історії комітів (у робочому дереві й індексі їх немає). `git filter-repo` по `voice_refs/*.wav|*.m4a` + force-push — тільки за рішенням людини (мені заборонено переписувати історію). Туди ж: рішення по `voice_refs/my_voice.json` (біометрія/ім'я) і згенерованим `audio/scene_*.wav`.
+2. **Повний реальний прогін** `python run_pipeline.py --force` з живим ComfyUI — головний гейт DoD; усі green-статуси в таблиці — статичні (plan/compileall/тести), живого прогону я не робив.
+3. **Git LFS:** репо ~33 MiB loose (`git count-objects -vH`: count 149, size 32.83 MiB). `git lfs migrate` переписує історію → тільки людина. Кандидати за типами: `*.mp4` (videos/), `*.wav` (audio/, voice_refs/ — приватні), `*.png` (images/, characters/, logs/backup_*/).
+4. **Відкрите питання: обірваний рядок `PROJECT_GOAL.md`** («…Якщо треба щось завантажити - вантаж») — який був задуманий кінець? Діф кроку 3b у `escalations/doc-sync.md` затверджено — внести в `PROJECT_GOAL.md` після відповіді; канон для агентів — `AGENTS.md` (§4 лишається тільки в ньому), `.clinerules/*` — дзеркало спільних правил пайплайну, правку 3b внести в обидва.
