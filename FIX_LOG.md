@@ -146,3 +146,26 @@
 - **Ризик (не правка):** `01` і `03b` тепер неявно потребують `requests` на рівні імпорту модулів (`import comfy` → `import requests`). На обох інтерпретаторах він є (2.34.2), тож `--plan` і тести зелені — але `run_pipeline --plan` тепер залежить від requests там, де раніше не залежав.
 - **Затінення `comfy`:** `find_spec('comfy') -> None` на обох інтерпретаторах, у `.venv` є лише `comfy_mcp` — ризик зафіксовано у докстрінгу comfy.py (було).
 - **Перезапуск приймання після follow-up:** тести 17 OK без expected failures (system 3.13.14 і venv 3.11.18), `compileall` exit 0, `run_pipeline --plan` exit 0, grep `^def (substitute|upload|upload_file|gate_validate|die)` — лише tools/comfy.py. `validate_workflow.py` на живому сервері по всіх 4 графах — exit 0 (прогнав ментор).
+
+---
+
+## T5. Укрiплення `mentor_mcp.py` — OK (за планом, статичний прийм; дизайн не ескаливався — right per instructions, ментор дав добро починати)
+
+П'ять крокiв iнструкцiї застосованi в `mentor_mcp.py`:
+1. **Кожна невдала спроба логується в stderr**: `[mentor] model=<назва> error=<Тип>: <коротко>` (+тайт `[клас]`, якщо клас визначено). Класифiка `classify_error`: авторизацiя (401/403, authentication/api key/permission), квота (429, quota/rate limit/exhausted), «модель не знайдена» (404, not found), iнше. Фiнальна помилка теж перелiчує всi спроби (`Успiхи: model → клас: Тип; ...`), остання — як i ранiше в `Помилка:`.
+2. **`MENTOR_MODELS`** (через кому, читається пiд час виклику через `model_ladder()`) — перевизначення; дефолт = поточний список iз 5 моделей, **назви не змiненi i не валiдуються** (порада ментора: дефолт-список не чiпати, навіть якщо здається застарiлим).
+3. **Парсер `.env`** (`parse_env_key`): точний збiг ключа `GEMINI_API_KEY=` (GEMINI_API_KEY_OLD бiльше не ловиться), пропуск коментарiв i порожнiх рядкiв, пiдтримка префiкса `export `, зняття парних лапок навколо значення. `os.environ` має приоритет над .env (як булу).
+4. **`project_root` недовiрений**: якщо `normcase(abspath(project_root)) != normcase(ROOT)` — читаємо `PROJECT_GOAL.md` з ROOT.
+5. **`current_code` обмежено `MAX_CODE_CHARS = 40_000`**; якщо обрiзано — позначка `...(код обрiзано до 40 000 символiв)` у повiдомленнi моделi та `[позначка: ...]` у вiдповiдi.
+
+**Приймання T5 (усе зелене, без ключа й мережi):**
+
+| Перевiрка | Результат |
+|---|---|
+| `python -m compileall -q -x "\.venv" .` | exit 0 |
+| `python -m unittest discover -s tests -v` (system python 3.13.14) | `Ran 32 tests ... OK`, exit 0 (17 старi + 15 нових) |
+| `.venv\Scripts\python.exe -m unittest discover -s tests` (venv 3.11.18) | `Ran 32 tests ... OK`, exit 0 |
+| `python run_pipeline.py --plan` | exit 0 |
+
+- Новий тест `tests/test_mentor_env.py` — парсер .env на тимчасовому фaйлi (точний ключ, OLD-пастка, коментарi/порожнi, export, лапки, відсутнiй файл) + `model_ladder` (дефолт- якiр i перевизначення через `MENTOR_MODELS`) + `classify_error` (усi 4 класи) + `read_project_goal` (чужий шлях -> ROOT) + `MAX_CODE_CHARS`. `mcp` i `openai` є на обох iнтерпретаторах — iмпорт модуля офлайн безпечний (перевiрено).
+- Реальний виклик ментора (мережа/квота) — тiльки людина; на цiй машинi `@mentor`-агент падає на парсингу tool-call delta (зауваження ментора), тож T5 прийнято статично, як заплановано.
