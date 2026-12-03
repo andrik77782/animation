@@ -82,6 +82,77 @@ function Run-Step {
 
 $LlamaStopped = $false
 try {
+    if ($EnsureLlm) {
+        if ($Auto -or $StopAfter02) {
+            throw "-EnsureLlm cannot be combined with -Auto or -StopAfter02"
+        }
+        Log "=== EnsureLlm started ==="
+        $llamaHealthUrl = if ($env:LLAMA_HEALTH_URL) { $env:LLAMA_HEALTH_URL } else { "http://127.0.0.1:10100/health" }
+        function LlamaHealthOk {
+            try {
+                $resp = Invoke-WebRequest -UseBasicParsing -Uri $llamaHealthUrl -TimeoutSec 5
+                return ($resp.StatusCode -eq 200)
+            } catch { return $false }
+        }
+        if (LlamaHealthOk) {
+            Log "=== EnsureLlm: llama-server already healthy (200 OK) ==="
+        } else {
+            if (-not (Test-Path $LlamaBat)) {
+                throw "llama launcher not found: $LlamaBat"
+            }
+            if (ComfyAlive) {
+                $freed = ComfyFree
+                Log ("EnsureLlm: unloading ComfyUI models via POST /free: " + $(if ($freed) { "ok" } else { "failed" }))
+                Start-Sleep -Seconds 3
+                Log ("EnsureLlm: vram_free = {0} GiB" -f (VramFreeGiB))
+            }
+            $llamaProc = Get-Process llama-server -ErrorAction SilentlyContinue
+            if (-not $llamaProc) {
+                Log "EnsureLlm: starting llama-server ($LlamaBat)"
+                Start-Process -FilePath $LlamaBat -WindowStyle Minimized
+            } else {
+                Log ("EnsureLlm: llama-server process already present (PID {0}), waiting for /health 200 OK" -f ($llamaProc.Id -join ','))
+            }
+            $deadline = (Get-Date).AddSeconds(120)
+            $healthy = $false
+            while ((Get-Date) -lt $deadline) {
+                if (LlamaHealthOk) {
+                    $healthy = $true
+                    break
+                }
+                Start-Sleep -Seconds 3
+            }
+            if (-not $healthy) {
+                throw "llama-server did not return 200 OK within 120s"
+            }
+            Log "=== EnsureLlm: llama-server healthy (200 OK) ==="
+        }
+    }
+    if ($StopLlm) {
+        Log "=== StopLlm: stopping llama-server ==="
+        $llama = Get-Process llama-server -ErrorAction SilentlyContinue
+        if ($llama) {
+            foreach ($p in $llama) { Log ("stopping llama-server PID {0}" -f $p.Id); Stop-Process -Id $p.Id -Force }
+            $LlamaStopped = $true
+            Start-Sleep -Seconds 8
+        } else {
+            Log "llama-server not running - nothing to stop"
+        }
+    }
+    if ($EnsureComfy) {
+        Log "=== EnsureComfy: ensuring ComfyUI is running and free ==="
+        if (-not (ComfyAlive)) {
+            throw "ComfyUI does not answer on $Comfy - start ComfyUI first"
+        }
+        $freed = ComfyFree
+        Log ("EnsureComfy: freeing ComfyUI memory: " + $(if ($freed) { "ok" } else { "failed" }))
+        Start-Sleep -Seconds 3
+        $free = VramFreeGiB
+        Log ("EnsureComfy: vram_free = {0} GiB" -f $free)
+        if ($free -lt 13.5) {
+            throw "VRAM insufficient after freeing ComfyUI - need >= 13.5 GiB, have ${free}"
+        }
+    }
     Log "=== GPU handoff started (root=$Root, auto=$Auto, stopAfter02=$StopAfter02) ==="
     if (-not (Test-Path $Python)) { throw "venv python not found: $Python" }
     if (-not (Test-Path $LlamaBat)) { throw "llama launcher not found: $LlamaBat - cannot promise to bring it back" }
