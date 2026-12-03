@@ -153,7 +153,9 @@ def ensure_llama_server(root: Path, health_url: str = DEFAULT_HEALTH_URL) -> Non
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=180,
+        # -EnsureLlm can legitimately take ~5 min (180 s NVML floor + 120 s /health);
+        # 180 s here used to kill the handoff mid-flight and leave llama half-started.
+        timeout=420,
     )
     if res.stdout:
         print(res.stdout.rstrip())

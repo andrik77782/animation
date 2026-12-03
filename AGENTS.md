@@ -27,26 +27,19 @@
 
 ---
 
-## 4. Автономний цикл розробки: Antigravity (Архітектор) → @coder → @reviewer
+## 4. Автономний цикл розробки: architect → @coder (Qwen 3.8 Flash) → @reviewer (Big Pickle)
 
-1. **Головний закон проєкту**: `PROJECT_GOAL.md` у корені проєztu. ЗАБОРОНЕНО ставити уточнюючі a/b-запитання користувачу — технічні рішення ухвалює Архітектор або `@mentor` (cloud-mentor).
-2. **Роль Antigravity (Архітектор)**:
-   - Проєктує архітектуру та зміни, досліджує кодову базу, перевіряє реальні параметри ComfyUI через MCP `comfyui` / `tools/object_info.json`.
-   - НЕ редагує реалізацію коду напряму: формулює точне технічне завдання у `TASK_SPEC.md` (мета, файли, контракти, обмеження, команди перевірки) і делегує реалізацію через `python tools/ask_coder.py`.
-   - Після завершення `tools/ask_coder.py` перевіряє `git diff` і `git diff --stat`, запускає валідації/тести та приймає або відхиляє зміни (доопрацьовує `TASK_SPEC.md` або відкочує до git-чекпоінта).
-   - Лише Antigravity запускає важкий рендер і перемикання GPU (`run_pipeline.py`, `tools/gpu_handoff.ps1`).
-3. **Роль @coder (OpenCode + Qwen 3.8 Flash)**:
-   - Читає `TASK_SPEC.md` і виконує поставлені зміни коду та тестів.
-   - **СУВОРА ЗАБОРОНА для @coder під час `ask_coder.py`**:
-     - ЗАБОРОНЕНО запускати `run_pipeline.py`, будь-який ComfyUI/TTS-рендер (`01_generate_voice.py`, `02_generate_images.py`, `03_comfy_runner.py`, `03b_lipsync.py`, `04_assemble.py`, або MCP `run_workflow` / `generate_image`).
-     - ЗАБОРОНЕНО перемикати GPU або запускати `tools/gpu_handoff.ps1`.
-     - ЗАБОРОНЕНО викликати локального субагента `@mentor` (він ділить єдиний слот `-np 1` `llama-server`).
-     - Дозволено запускати ЛИШЕ статичні перевірки (`py_compile`, `tools/validate_workflow.py`) та `unittest` (`tests/`).
-4. **Роль @reviewer (Big Pickle — незалежний технічний рев'ювер)**:
-   - Держить критичний огляд `git diff` та логіки змін перед поєднанням.
-   - Запускає `unittest` з `tests/` та перевіряє `python tools/validate_workflow.py` — 0 помилок.
-   - Підтверджує чистий коміт або вимагає доопрацювання `TASK_SPEC.md`.
-   - При спірному питанні звертається до хмарного техліда `@mentor` (cloud-mentor) як страховки.
-5. **Роль `mentor_mcp.py` (`cloud-mentor`, страховка)**:
-   - Хмарний техлід (`ask_mentor` з `mentor_mcp.py`) використовується як страховка, коли Архітектор стикається зі спірним архітектурним питанням, ризиком порушити `PROJECT_GOAL.md` або глухим кутом (Кодер у таких випадках зупиняється й звітує Архітектору, не викликаючи `mentor_mcp.py`).
-   - При виклику `ask_mentor` передавати: `project_root` (абсолютний шлях до кореня проєкту), `question_or_task` і `current_code`.
+Цикл живе повністю в OpenCode (`opencode.json`), без зовнішніх оркестраторів:
+
+- **`architect`** (primary, хмарна модель) — Архітектор: планує, пише `TASK_SPEC.md`, керує GPU/ComfyUI, приймає результат і робить коміт.
+- **`coder`** (subagent, `local-llama/qwen3.8-local` = Qwen 3.8 Flash) — робочі руки: код, тести, JSON.
+- **`reviewer`** (subagent, `opencode/big-pickle`) — незалежний read-only аудит.
+
+1. **Головний закон проєкту**: `PROJECT_GOAL.md` у корені проєкту. Уточнюючих a/b-питань користувачу не ставимо — технічні рішення ухвалює Архітектор.
+2. **Архітектор**: досліджує кодову базу, звіряє реальні імена моделей/входів через MCP `comfyui` або `tools/object_info.json`, формулює вузьке ТЗ у `TASK_SPEC.md` (мета, файли, контракти, обмеження, команди перевірки) і делегує його субагенту `@coder` інструментом `subagent` (`agent: "coder"`). Реалізацію коду Архітектор руками не редагує.
+3. **Перед кожним викликом `@coder`** Архітектор перевіряє LLM: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/gpu_handoff.ps1 -EnsureLlm`. `-EnsureLlm` і `-EnsureComfy` — handoff-only режими: перемикають власника GPU, доводять перехід через NVML і завершуються; пайплайн вони не запускають.
+4. **Суворо один `@coder` за раз** (`-np 1` у `llama.bat`): два одночасні виклики вбивають один одного.
+5. **Роль `@coder`**: виконує лише поставлене ТЗ. Дозволені перевірки — `py_compile`, `tools/validate_workflow.py`, `python -m unittest discover -s tests`. ЗАБОРОНЕНО: `run_pipeline.py`, будь-який ComfyUI/TTS-рендер (`01_`…`04_`), MCP `comfyui`, `tools/gpu_handoff.ps1`, виклик інших субагентів. Глухий кут після 2 спроб — зупинка й звіт Архітектору.
+6. **Після `@coder`**: Архітектор читає `git diff`/`git diff --stat`, проганяє `python tools/validate_workflow.py` та `unittest`, потім віддає diff `@reviewer` (read-only: без правок, без комітів, без `.env` і секретів). Знайдені баги → доопрацьований `TASK_SPEC.md` і повторний `@coder`, або відкат до git-чекпоінта.
+7. **GPU і медіа — тільки Архітектор**: `tools/gpu_handoff.ps1` (`-EnsureComfy` перед роботою з ComfyUI, `-EnsureLlm` перед `@coder`), `run_pipeline.py`, MCP `comfyui`. `-EnsureComfy` піднімає ComfyUI **headless** — `python -s main.py --listen 127.0.0.1 --port 8188 --enable-manager --disable-dynamic-vram --reserve-vram 1.5 --extra-model-paths-config <inst-*.yaml> --input-directory/--output-directory <ComfyUI-Shared>`, без Electron-вікна Comfy Desktop; логи в `logs/comfyui_headless_<stamp>.log`. На RTX 5070 Ti `MIN_FREE_GIB = 13.5`: важкий `llama-server` і генерація ComfyUI ніколи не живуть у VRAM одночасно.
+8. **Коміти робить тільки Архітектор** — після зеленого `@reviewer` і зелених перевірок.

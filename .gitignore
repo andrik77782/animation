@@ -19,12 +19,14 @@ voice_refs/*.wav
 voice_refs/*.m4a
 voice_refs/*.mp3
 logs/*
-# T6: винятки шаблонами, а не переліком конкретних файлів
+# T6: винятки шаблонами, а не переліком конкретних файлів.
+# Рутинні рантайм-логи (handoff_*.log, run_tail_*, tail_*, pipeline_*, ask_coder_*.log)
+# навмисно ЛИШАЮТЬСЯ ІГНОРОВАНИМИ: по файлу на кожен запуск - вони засмічують git status.
+# Історичні докази (logs/handoff_20261201T090522Z.log, run_tail_*, tail_*) уже TRACKED,
+# а .gitignore на tracked-файли не впливає.
 !logs/latest.*
-!logs/handoff_*.log
 !logs/backup_*/
-!logs/run_tail_*
-!logs/tail_*
+!logs/backup_*/**
 .vscode/
 Thumbs.db
 desktop.ini
