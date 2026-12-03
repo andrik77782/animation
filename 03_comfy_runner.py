@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import media  # noqa: E402  — єдине джерело формули кадрів, ffprobe і preflight VRAM
 from comfy import (die, substitute, upload_file, gate_validate, comfy_up, load_graph,  # noqa: E402
-                   download_output, run_workflow)
+                   run_workflow)
 VIDEOS_DIR = ROOT / "videos"
 IMAGES_DIR = ROOT / "images"
 AUDIO_DIR = ROOT / "audio"
@@ -35,7 +35,6 @@ PROMTS_TXT = ROOT / "promts.txt"
 
 VIDEO_GRAPH = WORKFLOWS_DIR / "video_i2v_api.json"
 AUDIO_GRAPH = WORKFLOWS_DIR / "audio_workflow_api.json"
-VALIDATOR = ROOT / "tools" / "validate_workflow.py"
 
 COMFYUI = media.COMFYUI_URL
 FPS = 24
@@ -43,7 +42,6 @@ MUSIC_PROMPT = (
     "cheerful playful children's background music, ukulele, acoustic guitar, "
     "soft claps, bright and light, storybook tone"
 )
-MEDIA_EXTS = (".mp4", ".webm", ".mov", ".wav", ".mp3", ".flac")
 
 
 def preflight_vram(min_free_gib: float = media.MIN_FREE_GIB) -> None:

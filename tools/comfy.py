@@ -123,14 +123,17 @@ def gate_validate(graph_path: Path):
 def interrupt(pid) -> None:
     """Best-effort POST /interrupt перед тим, як кинути помилку.
 
-    /interrupt б'є по ПОТОЧНОМУ завданню сервера загалом — це безпечно, бо сервер
-    у нас одноосібний (AGENTS §2: жодного паралельного /prompt). pid може бути None
-    (Ctrl-C під час POST /prompt, завдання ще не створене) — тож переривати нічого.
+    Тіло — саме `prompt_id`: сервер (server.py, v0.46.4) читає з POST-тіла лише
+    `prompt_id` і за нього знаходить завдання в черзі. `node_id` він НЕ читає,
+    а без `prompt_id` падає у глобальний `interrupt_processing()`. Старі версії
+    ComfyUI тіло просто ігнорували, тому `prompt_id` безпечний в обидва боки.
+    pid може бути None (Ctrl-C під час POST /prompt, завдання ще не створене) —
+    тоді переривати нічого і ми нічого не шлемо (глобальний інтерач не б'ємо).
     """
     if not pid:
         return
     try:
-        requests.post(f"{COMFYUI}/interrupt", json={"node_id": pid}, timeout=10)
+        requests.post(f"{COMFYUI}/interrupt", json={"prompt_id": pid}, timeout=10)
         print(f"  [interrupt] надіслано для {pid}")
     except Exception as e:
         print(f"  [interrupt] не вдалося для {pid}: {e}")

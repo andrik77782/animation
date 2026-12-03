@@ -46,7 +46,6 @@ SCENES_JSON = ROOT / "scenes.json"
 PROMTS_TXT = ROOT / "promts.txt"
 
 COMFYUI = media.COMFYUI_URL
-VALIDATOR = ROOT / "tools" / "validate_workflow.py"
 SHEET_GRAPH = WORKFLOWS_DIR / "character_sheet_api.json"
 KEYFRAME_GRAPH = WORKFLOWS_DIR / "keyframe_api.json"
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")

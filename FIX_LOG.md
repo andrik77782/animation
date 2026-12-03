@@ -137,3 +137,12 @@
 - затiнення `comfy`: якщо в середовищi з'явиться пакет на iм'я `comfy` (ComfyUI сам по собi), вiн затинить цей модуль; на обох iнтерпретаторах проєкту зараз `find_spec('comfy') -> None` (перевiрено ментором);
 - побiчний ефект escape: значення, що САМЕ мiстить `{{`, дає хибний unfilled-throw (було так i лишається);
 - досi хардкодять адресу ComfyUI (М4-follow-up, не чiпали): `tools/inspect_nodes.py`, `tools/ui_to_api.py`, default у `runlog.env_snapshot`, три `.ps1`.
+
+### fix(T4-followup) — правки за вердиктом ментора на діф T4
+
+- **Блокуюче:** `interrupt()` тепер шле `json={"prompt_id": pid}` замість `node_id`. Сервер (server.py v0.46.4) читає з POST-тіла `/interrupt` ТІЛЬКИ `prompt_id`; `node_id` він не читає взагалі, і з ним ми падали у глобальну гілку `interrupt_processing()` — працювало «випадково правильно». `prompt_id` безпечний в обидва боки (старі версії тіло ігнорують). Коментар у коду переписано на фактичний.
+- **Мертвечина, створена цим перенесенням — прибрана (вердикт ментора: зараз, не в T8):** `VALIDATOR` у `02`, `VALIDATOR` у `03`, `MEDIA_EXTS` у `03` (вони стали мертвими, бо T4 виніс єдиних споживачів), і `download_output` з імпорт-лінії `03` (pyflakes F401; `substitute` в імпорт-лінії лишився — точка входу `test_substitute`).
+- **Рядок правди про `JSONDecodeError` (уточнення до пункту 3 секції T4):** `requests.exceptions.JSONDecodeError` є підкласом `RequestException` (MRO: JSONDecodeError → InvalidJSONError → RequestException), а `.json()` сидить всередині try — тобто сервер, що відповів сміттям, СПОЖИВАЄ страйк мережевого лічильника. Ментор цю поведінку СХВАЛИВ (зіпсована відповідь = нездоровий сервер); формулювання «JSONDecodeError — як був» у T4 було наміром, факт — вот цей рядок.
+- **Ризик (не правка):** `01` і `03b` тепер неявно потребують `requests` на рівні імпорту модулів (`import comfy` → `import requests`). На обох інтерпретаторах він є (2.34.2), тож `--plan` і тести зелені — але `run_pipeline --plan` тепер залежить від requests там, де раніше не залежав.
+- **Затінення `comfy`:** `find_spec('comfy') -> None` на обох інтерпретаторах, у `.venv` є лише `comfy_mcp` — ризик зафіксовано у докстрінгу comfy.py (було).
+- **Перезапуск приймання після follow-up:** тести 17 OK без expected failures (system 3.13.14 і venv 3.11.18), `compileall` exit 0, `run_pipeline --plan` exit 0, grep `^def (substitute|upload|upload_file|gate_validate|die)` — лише tools/comfy.py. `validate_workflow.py` на живому сервері по всіх 4 графах — exit 0 (прогнав ментор).
