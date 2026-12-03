@@ -10,17 +10,12 @@ voice_refs/*.wav
 voice_refs/*.m4a
 voice_refs/*.mp3
 logs/*
+# T6: винятки шаблонами, а не переліком конкретних файлів
+!logs/latest.*
 !logs/handoff_*.log
-!logs/latest.log
-!logs/latest.json
 !logs/backup_*/
-!logs/run_tail_20261202T143923Z.log
-!logs/tail_03blipsync_20261202T143923Z.out
-!logs/tail_03blipsync_20261202T143923Z.out.err
-!logs/tail_03videoscene3_20261202T143923Z.out
-!logs/tail_03videoscene3_20261202T143923Z.out.err
-!logs/tail_04assemble_20261202T143923Z.out
-!logs/tail_04assemble_20261202T143923Z.out.err
+!logs/run_tail_*
+!logs/tail_*
 .vscode/
 Thumbs.db
 desktop.ini

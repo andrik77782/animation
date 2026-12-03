@@ -169,3 +169,15 @@
 
 - Новий тест `tests/test_mentor_env.py` — парсер .env на тимчасовому фaйлi (точний ключ, OLD-пастка, коментарi/порожнi, export, лапки, відсутнiй файл) + `model_ladder` (дефолт- якiр i перевизначення через `MENTOR_MODELS`) + `classify_error` (усi 4 класи) + `read_project_goal` (чужий шлях -> ROOT) + `MAX_CODE_CHARS`. `mcp` i `openai` є на обох iнтерпретаторах — iмпорт модуля офлайн безпечний (перевiрено).
 - Реальний виклик ментора (мережа/квота) — тiльки людина; на цiй машинi `@mentor`-агент падає на парсингу tool-call delta (зауваження ментора), тож T5 прийнято статично, як заплановано.
+
+---
+
+## T6. `.gitignore` i великi файли — OK
+
+- **Шаблони замість перелiку:** блок `logs/*` тепер має винятки ТІЛЬКИ шаблонами: `!logs/latest.*`, `!logs/handoff_*.log`, `!logs/backup_*/`, `!logs/run_tail_*`, `!logs/tail_*` (9 конкретних рядків з timestamp-ами прибрано).
+- **`git check-ignore -v --no-index` на прикладах:**
+  - дозволенi: `logs/latest.log` i `logs/latest.json` → `!logs/latest.*`; `logs/handoff_20990101T000000Z.log` → `!logs/handoff_*.log`; `logs/run_tail_TEST.log` → `!logs/run_tail_*`; `logs/tail_TEST.out` → `!logs/tail_*`. `logs/backup_*/scene_3.png` — не iгнорується (директорiй розiгнорувався `!logs/backup_*/`, файл у ньому пiд шаблон `logs/*` не потрапляє).
+  - заборонений: `logs/random_note.txt` → iгнорується шаблоном `logs/*` ✔
+- **Приймання iндексу:** `git ls-files logs` = **11 файлiв** (не зменшилось; всi ранiше вiдстежуванi лишились — gitignore на вiдстежуванi не дiє).
+- **Git LFS НЕ вмикав (лише пропозицiя для людини):** за типами `*.mp4` (videos/), `*.wav` (audio/, voice_refs/ — останнi приватнi, у iндексi лише .json-атестацiї), `*.png` (images/, characters/, logs/backup_*/). Орiєнтовний поточний обсяг репозиторiю: `git count-objects -vH` → `count: 149`, `size: 32.83 MiB` (усе loose, `size-pack: 0 bytes` — репозиторiй ще не пакувався). LFS має вмиikати людина; міграція історії (`git lfs migrate`) — теж її рішення (воно переписує історію — заборонено мені).
+- **Повторне приймання пiсля правки:** `compileall` exit 0; `python -m unittest discover -s tests` → `Ran 32 tests ... OK` exit 0.
