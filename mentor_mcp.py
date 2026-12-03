@@ -29,7 +29,7 @@ def parse_env_key(path: str, key: str = "GEMINI_API_KEY") -> str:
     if not os.path.exists(path):
         return ""
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:  # T5-ф2: не губити ключ на першому рядку BOM-файлу
             for line in f:
                 s = line.strip()
                 if not s or s.startswith("#"):
@@ -83,16 +83,25 @@ def classify_error(exc: Exception) -> str:
 
     евристика: спочатку status_code (openai-виключення несуть його), потім текст.
     """
+    # T5-ф1: точний статус — вирішує першим для ВСІХ класів; текстові підрядники —
+    # лише фолбек без статусу (інакше 429-квота з «on your API key» у тексті помилки
+    # класифікувалась би як авторизація, а 404 з «permission» — як авторизація).
     status = getattr(exc, "status_code", None)
+    if status in (401, 403):
+        return "авторизація"
+    if status == 429:
+        return "квота"
+    if status == 404:
+        return "модель не знайдена"
     text = f"{type(exc).__name__} {exc}".lower()
-    if status in (401, 403) or "authentication" in text or "api key" in text \
+    if "authentication" in text or "api key" in text \
             or "permission" in text or "unauthorized" in text:
         return "авторизація"
-    if status == 429 or type(exc).__name__ == "RateLimitError" \
+    if type(exc).__name__ in ("RateLimitError",) \
             or "quota" in text or "rate limit" in text or "ratelimit" in text \
             or "exhausted" in text:
         return "квота"
-    if status == 404 or type(exc).__name__ == "NotFoundError" \
+    if type(exc).__name__ in ("NotFoundError",) \
             or "not found" in text or "no such model" in text or "unknown model" in text:
         return "модель не знайдена"
     return "інше"

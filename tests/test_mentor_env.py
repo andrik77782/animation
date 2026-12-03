@@ -74,6 +74,24 @@ class TestParseEnvKey(unittest.TestCase):
     def test_missing_file(self):
         self.assertEqual(mentor_mcp.parse_env_key(str(ROOT / "__no_such_env__.file__")), "")
 
+    def test_bom_file_first_line_key(self):
+        # T5-ф2: файл з BOM (Notepad/деякі редактори на Windows), ключ на першому
+        # рядку — utf-8-sig його бачить; сирий utf-8 повертаб '' (тихий збій)
+        p = write_env("\ufeffGEMINI_API_KEY=bomkey\n")
+        try:
+            self.assertEqual(mentor_mcp.parse_env_key(p), "bomkey")
+        finally:
+            os.unlink(p)
+
+    def test_inline_comment_absorbed(self):
+        # Документуючий тест фактичної поведiнки: inline-коментар поглинається у
+        # значення (KEY=x # c -> 'x # c'); iнструкцiя обрiзання не вимагала.
+        p = write_env("GEMINI_API_KEY=x # c\n")
+        try:
+            self.assertEqual(mentor_mcp.parse_env_key(p), "x # c")
+        finally:
+            os.unlink(p)
+
 
 class TestModelLadder(unittest.TestCase):
     def test_default_list_untouched(self):
@@ -121,6 +139,11 @@ class TestClassifyError(unittest.TestCase):
 
     def test_other(self):
         self.assertEqual(mentor_mcp.classify_error(self.Fake("connection reset by peer")), "інше")
+
+    def test_status_wins_over_text(self):
+        # T5-ф1: реальнi кейси Gemini — статус має вирiшувати, текст не перебиває
+        self.assertEqual(mentor_mcp.classify_error(self._mk(429, "Quota exceeded on your API key")), "квота")
+        self.assertEqual(mentor_mcp.classify_error(self._mk(404, "permission denied-ish body")), "модель не знайдена")
 
 
 class TestTruncateLimit(unittest.TestCase):
