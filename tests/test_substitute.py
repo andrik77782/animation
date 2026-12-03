@@ -1,11 +1,11 @@
-"""T3: тести на чисту функцiю substitute з 03_comfy_runner.py (запис через importlib).
+"""T3: тести на чисту функцiю substitute (точка входу — 03_comfy_runner, як i ранiше;
+з T4 це реекспорт з tools/comfy.py).
 
 Мережi/GPU/ComfyUI не чiпаємо: iмпорт модуля мережi не робить (requests iмпортується,
 але запити лише всерединi функцiй, якi ми не викличемо).
 
-Один тест позначений @unittest.expectedFailure — вiн ловить реальну помилку:
-у вбудований плейсхолдер значення вставляється без екранування, тому
-json.loads падає, якщо значення мiстить лапки. Виправлення — задача T4.
+T4: екранування вбудованого плейсхолдера працює — @unittest.expectedFailure знято,
+тест має проходити (значення з лапками тепер round-trip-иться через json.loads).
 """
 import importlib.util
 import unittest
@@ -45,7 +45,6 @@ class TestSubstituteUnfilled(unittest.TestCase):
 
 
 class TestSubstituteEscaping(unittest.TestCase):
-    @unittest.expectedFailure   # ловимо реальну помилку; правка у T4
     def test_embedded_placeholder_value_with_quotes(self):
         value = 'вiн сказав "стоп"'
         out = substitute({"b": "x {{S}} y"}, {"S": value})

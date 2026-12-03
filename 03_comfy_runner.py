@@ -15,19 +15,17 @@
 """
 import hashlib
 import json
-import re
 import shutil
 import subprocess
 import sys
 import time
-import urllib.request
 from pathlib import Path
-
-import requests
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import media  # noqa: E402  — єдине джерело формули кадрів, ffprobe і preflight VRAM
+from comfy import (die, substitute, upload_file, gate_validate, comfy_up, load_graph,  # noqa: E402
+                   download_output, run_workflow)
 VIDEOS_DIR = ROOT / "videos"
 IMAGES_DIR = ROOT / "images"
 AUDIO_DIR = ROOT / "audio"
@@ -39,18 +37,13 @@ VIDEO_GRAPH = WORKFLOWS_DIR / "video_i2v_api.json"
 AUDIO_GRAPH = WORKFLOWS_DIR / "audio_workflow_api.json"
 VALIDATOR = ROOT / "tools" / "validate_workflow.py"
 
-COMFYUI = "http://127.0.0.1:8188"
+COMFYUI = media.COMFYUI_URL
 FPS = 24
 MUSIC_PROMPT = (
     "cheerful playful children's background music, ukulele, acoustic guitar, "
     "soft claps, bright and light, storybook tone"
 )
 MEDIA_EXTS = (".mp4", ".webm", ".mov", ".wav", ".mp3", ".flac")
-
-
-def die(msg: str):
-    print(f"ERROR: {msg}")
-    sys.exit(1)
 
 
 def preflight_vram(min_free_gib: float = media.MIN_FREE_GIB) -> None:
@@ -73,98 +66,6 @@ def motion_prompts() -> dict:
                 key = int(line[len("[motion_") : line.index("]")])
                 out[key] = line[line.index("]") + 1 :].strip()
     return out
-
-
-def comfy_up() -> bool:
-    try:
-        return requests.get(f"{COMFYUI}/system_stats", timeout=5).status_code == 200
-    except Exception:
-        return False
-
-
-def load_graph(path: Path) -> dict:
-    wf = json.load(open(path, encoding="utf-8"))
-    if isinstance(wf, dict) and "workflow" in wf and isinstance(wf["workflow"], dict):
-        wf = wf["workflow"]
-    return wf
-
-
-def substitute(graph: dict, mapping: dict) -> dict:
-    """Плейсхолдери підставляються ЗБЕРЕЖЕННЯМ ТИПУ: `"{{X}}"` -> число, якщо int/float."""
-    s = json.dumps(graph, ensure_ascii=False)
-    before = set(re.findall(r"\{\{(\w+)\}\}", s))
-    for k, v in mapping.items():
-        s = s.replace('"' + "{{" + k + "}}" + '"', json.dumps(v, ensure_ascii=False))
-        s = s.replace("{{" + k + "}}", str(v))
-    # Пропущений ключ ранiше вилiтав 400 вiд /prompt — уже ПІСЛЯ аплоадiв. Ловимо тут.
-    if "{{" in s:
-        raise RuntimeError(f"substitute: незаповненi плейсхолдери {sorted(before - set(mapping))}")
-    return json.loads(s)
-
-
-def gate_validate(graph_path: Path):
-    r = subprocess.run(
-        [sys.executable, str(VALIDATOR), "--wf", str(graph_path), "--server", COMFYUI, "--quiet"],
-        capture_output=True,
-        text=True,
-    )
-    if r.returncode != 0:
-        print((r.stdout or "") + (r.stderr or ""))
-        die(f"validate_workflow gate FAILED for {graph_path.name}")
-    print(f"  [gate] {graph_path.name}: OK")
-
-
-def upload_file(path: Path) -> str:
-    """ComfyUI приймає зображення й аудіо через /upload/image; файл падає в input/."""
-    with open(path, "rb") as f:
-        r = requests.post(f"{COMFYUI}/upload/image", files={"image": (path.name, f)},
-                           data={"overwrite": "true"}, timeout=120)
-    r.raise_for_status()
-    return r.json()["name"]
-
-
-def download_output(fname: str, subfolder: str, ftype: str, output_dir: Path, prefix: str) -> Path:
-    url = f"{COMFYUI}/view?filename={fname}&subfolder={subfolder}&type={ftype}"
-    target = output_dir / f"{prefix}_{fname}"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url, timeout=300) as resp, open(target, "wb") as fo:
-        shutil.copyfileobj(resp, fo)
-    print(f"  [OK] saved {target}")
-    return target
-
-
-def run_workflow(wf: dict, output_dir: Path, prefix: str, wait_timeout: int = 5400) -> list:
-    """Посилає workflow на ComfyUI, чекає, завантажує медіа. Без тихих стабів."""
-    r = requests.post(f"{COMFYUI}/prompt", json={"prompt": wf}, timeout=30)
-    r.raise_for_status()
-    pid = r.json()["prompt_id"]
-    print(f"  ComfyUI prompt_id: {pid}")
-
-    deadline = time.time() + wait_timeout
-    while time.time() < deadline:
-        h = requests.get(f"{COMFYUI}/history/{pid}", timeout=10).json()
-        if pid in h:
-            entry = h[pid]
-            status = entry.get("status", {})
-            if not status.get("completed") and "messages" in status:
-                for m in status["messages"]:
-                    if m and m[0] == "execution_error":
-                        raise RuntimeError(f"ComfyUI error: {m[1].get('exception_message', m)}")
-            files = []
-            for node in entry.get("outputs", {}).values():
-                for key in ("images", "gifs", "audio"):
-                    for item in node.get(key, []):
-                        name = item.get("filename") or ""
-                        if name and name.lower().endswith(MEDIA_EXTS):
-                            files.append(download_output(
-                                item["filename"], item.get("subfolder", ""),
-                                item.get("type", "output"), output_dir, prefix))
-            if files:
-                return files
-            if status.get("completed"):
-                raise RuntimeError("Workflow finished but no media outputs found.")
-        time.sleep(3)
-    raise TimeoutError(f"ComfyUI task {pid} timed out after {wait_timeout}s")
 
 
 def main():

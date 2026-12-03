@@ -39,6 +39,9 @@ VOICES_FILE = ROOT / "voices.json"
 SCENES_JSON = ROOT / "scenes.json"
 FULL_DIALOGUE = AUDIO_DIR / "full_dialogue.wav"
 
+sys.path.insert(0, str(TOOLS_DIR))
+from comfy import die  # noqa: E402  — спільний клієнт ComfyUI
+
 ENGINES = ("holos", "ukrainian-tts")
 HOLOS_SR = 24000          # фактичний sample_rate декодера HolosTTS
 EXPECTED_SR = 22050       # контракт проєкту (його перевіряє verify_audio.py)
@@ -56,11 +59,6 @@ MIN_PEAK = 1e-3
 # Після імпорту звіряємо з реальним enum: якщо пакет змінився, скрипт падає з інструкцією.
 VOICE_NAMES = ("Tetiana", "Mykyta", "Lada", "Dmytro", "Oleksa")
 STRESS_NAMES = ("Dictionary", "Model")
-
-
-def die(msg: str) -> None:
-    print(f"ERROR: {msg}")
-    sys.exit(1)
 
 
 def _match_enum(value, allowed: tuple[str, ...], label: str) -> str:

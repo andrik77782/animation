@@ -96,3 +96,44 @@
 Якір `expectedFailure` живий i легiтимний: ментор змоделював фiкс T4 (`json.dumps(str(v), ensure_ascii=False)[1:-1]`) — саме цей тест починає проходити, решта чотирьох лишаються зеленi.
 
 **Зауваження ментора на майбутнє:** `2>&1` у PowerShell дає хибний `NativeCommandError`/exit != 0, бо unittest пише прогрес у stderr — дивитись на реальний `$LASTEXITCODE` без редиректу.
+
+---
+
+## T4. Спiльний клiєнт `tools/comfy.py` — OK (за правками ментора М1–М4, Б1–Б2)
+
+**Створено `tools/comfy.py`** — єдинi копiї: `die`, `comfy_up`, `load_graph`, `substitute`, `upload_file`, `gate_validate`, `run_workflow`, `download_output`, `order_candidates`. Адреса через `media.COMFYUI_URL`. Імпорт — плаский (`sys.path.insert(tools)` + `import comfy`), як i решта модулiв `tools/` (рiшення ментора: плаский надiйнiший, бо `tools.comfy` вимагав би ROOT на `sys.path` i впав би при `pytest tests/...` з `cwd=tests`).
+
+**Блокуючi правки ментора — застосованi:**
+- **М1** — ключ сортування кортежний: `(0, int(nid), '')` для цифрових id, `(1, 0, str(nid))` для решти (наївний `int` на мiкшi int/str дає `TypeError`; lexicographic переверне «6» i «10»). `sorted()` стабiльний — порядок item-в у межах вузла збережено.
+- **М2** — мертвi iмпорти прибрано: у `03` — `re`, `urllib.request`, `requests` (лисились `subprocess`/`shutil`/`time`); у `02` — `subprocess` (лишився `requests`: iнлайн offline-чек; `re`/`urllib.request`/`shutil`/`time`/`math` лишились); у `comfy.py` — `import urllib.parse` явно.
+- **М3** — у `02` НЕ тягнув `comfy_up` i `load_graph` (у 02 власний текст offline-чека з «— без заглушок.», правило «тексти помилок лиши як були»; production-графи plain, `load_graph` нiчого б не змiнив, а дiф вирiс би).
+- **М4** — `run_pipeline.py` теж перемкнуто на `media.COMFYUI_URL` (2 мiсця: VRAM-preflight i validate-гейт), iнакше гейти лобили б localhost, а comfy пiшов би на env-сервер.
+
+**Рiшення, підписанi ментором:**
+1. `substitute` — вбудований плейсхолдер екранується `json.dumps(str(v), ensure_ascii=False)[1:-1]`; цiлiсний quoted-плейсхолдер не чiпаний; якiр `substitute` в `03` збережено (точка входу тесту). `@unittest.expectedFailure` у `tests/test_substitute.py` знiто — тест починає проходити.
+2. Кандидатiв качаємо ВСIХ (disk-ефект — частина контракту); `.items()` замість `.values()`; список кандидатiв друкyється лише коли їх >1; одиночний вивiд — без змiн.
+3. Мережевий збiй `/history`: `MAX_CONSECUTIVE_NETWORK_FAILURES = 5` — фатально на 5-й поспiль невдалiй спробi (тобто 4 толерантнi ретраї), sleep пiсля невдалої = штатний poll 3 c, на успiху лiчильник скидається. `JSONDecodeError`/вiдсутнiй pid — як були.
+4. `/interrupt` — best-effort при таймаутi та при Ctrl-C (лише якщо pid вже вiдомий — Ctrl-C може статися пiд час `POST /prompt`), `timeout=10`, потім кидається ВИХIДНА помилка (TimeoutError→TimeoutError, KeyboardInterrupt→KeyboardInterrupt). `execution_error` не iнтерачу — завдання вже завершилось.
+5. `die(msg: str) -> None` — єдина сигнатура (варiант 01); тiла всіх чотирьох копiй були iдентичнi, тексти не змiнились.
+6. `COMFYUI = media.COMFYUI_URL` в `02` i `03` — закрита обiцянка T2 (iнакше env перемикав би тiльки половину шляху).
+7. `upload` у `02` зник на користь `upload_file` (2 мiсця виклику перейменованi; сигнатури й тексти помилок без змiн).
+- **Б1** — порядок кандидатiв винесено в чисту `order_candidates(pairs)` + окремий юнiт-тест `tests/test_order_candidates.py` (7 тестiв: кейс 6/10, мiкша з нечисловим id, lexicographic мiж нечисловими, стабiльнiсть у межах вузла, одиночний, порожнiй).
+- **Б2** — у `02` локальний `MEDIA_EXTS` перейменовано на `IMAGE_EXTS` (2 мiсця): однойменна константа з iншим змiстом — пастка на майбутнє.
+- `load_graph` лишив тiло як у 03 (FD-leak з `json.load(open(...))` — не блокую).
+
+**Приймання T4 (усе зелене):**
+
+| Перевiрка | Результат |
+|---|---|
+| `git grep -nE '^def (substitute|upload|upload_file|gate_validate|die)\b'` | тiльки `tools/comfy.py`, 4 збiги (було 10 по 4 файлах) |
+| `python -m unittest discover -s tests -v` (system python 3.13.14) | `Ran 17 tests ... OK`, без expected failures, реальний exit 0 |
+| `.venv\Scripts\python.exe -m unittest discover -s tests` (venv 3.11.18) | `Ran 17 tests ... OK`, exit 0 |
+| `python -m compileall -q -x "\.venv" .` | exit 0 |
+| `python run_pipeline.py --plan` | працює, exit 0 |
+| `python 02_generate_images.py --plan` | працює, exit 0 (plan-гiлка повертається до будь-якого запиту) |
+| smoke-iмпорт 01/02/03/03b | `die`/`substitute`/`gate_validate`/`upload_file` — той самий об'єкт з `comfy` в усiх споживачiв |
+
+**Реальний прогiн з живим ComfyUI — тiльки людина** (повний пайплайн не запускав). Записую для людини:
+- затiнення `comfy`: якщо в середовищi з'явиться пакет на iм'я `comfy` (ComfyUI сам по собi), вiн затинить цей модуль; на обох iнтерпретаторах проєкту зараз `find_spec('comfy') -> None` (перевiрено ментором);
+- побiчний ефект escape: значення, що САМЕ мiстить `{{`, дає хибний unfilled-throw (було так i лишається);
+- досi хардкодять адресу ComfyUI (М4-follow-up, не чiпали): `tools/inspect_nodes.py`, `tools/ui_to_api.py`, default у `runlog.env_snapshot`, три `.ps1`.

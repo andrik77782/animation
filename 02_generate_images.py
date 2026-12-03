@@ -26,7 +26,6 @@ import json
 import math
 import re
 import shutil
-import subprocess
 import sys
 import time
 import urllib.request
@@ -38,6 +37,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import media  # noqa: E402  — спільний preflight VRAM
+from comfy import die, substitute, upload_file, gate_validate  # noqa: E402  — спільний клієнт ComfyUI
 
 IMAGES_DIR = ROOT / "images"
 CHARACTERS_DIR = ROOT / "characters"
@@ -45,11 +45,11 @@ WORKFLOWS_DIR = ROOT / "workflows"
 SCENES_JSON = ROOT / "scenes.json"
 PROMTS_TXT = ROOT / "promts.txt"
 
-COMFYUI = "http://127.0.0.1:8188"
+COMFYUI = media.COMFYUI_URL
 VALIDATOR = ROOT / "tools" / "validate_workflow.py"
 SHEET_GRAPH = WORKFLOWS_DIR / "character_sheet_api.json"
 KEYFRAME_GRAPH = WORKFLOWS_DIR / "keyframe_api.json"
-MEDIA_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
 
 MAX_REFS = 4
 REF_METHOD_NODE = "28"
@@ -66,11 +66,6 @@ SLOT_CHAINS = {
 REF_SIZE_SLOT4 = 512     # 3x4096 (слоти 1-3) + 1024 = 13312 ref-токенів на scene_4
 FRAMING = "cinematic wide shot, full body visible, "
 COMPOSITE_DIR = CHARACTERS_DIR / "_composite"
-
-
-def die(msg: str):
-    print(f"ERROR: {msg}")
-    sys.exit(1)
 
 
 def parse_prompts():
@@ -149,27 +144,6 @@ def compose_reference_sheet(paths: list, out_path: Path) -> Path:
     return out_path
 
 
-def substitute(graph: dict, mapping: dict) -> dict:
-    """Типізована підстановка: числові плейсхолдери лишаються числами в JSON."""
-    s = json.dumps(graph, ensure_ascii=False)
-    before = set(re.findall(r"\{\{(\w+)\}\}", s))
-    for k, v in mapping.items():
-        s = s.replace('"' + "{{" + k + "}}" + '"', json.dumps(v, ensure_ascii=False))
-        s = s.replace("{{" + k + "}}", str(v))
-    # Пропущений ключ ранiше вилiтав 400 вiд /prompt — уже ПІСЛЯ аплоадiв. Ловимо тут.
-    if "{{" in s:
-        raise RuntimeError(f"substitute: незаповненi плейсхолдери {sorted(before - set(mapping))}")
-    return json.loads(s)
-
-
-def upload(path: Path) -> str:
-    with open(path, "rb") as f:
-        r = requests.post(f"{COMFYUI}/upload/image", files={"image": (path.name, f)},
-                           data={"overwrite": "true"}, timeout=120)
-    r.raise_for_status()
-    return r.json()["name"]
-
-
 def media_preflight():
     ok, free, total = media.preflight_ok(COMFYUI)
     if not ok:
@@ -177,18 +151,6 @@ def media_preflight():
             f"/free вже викликано; пам'ять тримає чужий процес (llama-server). Зупини його і повтори "
             f"(або PIPELINE_ALLOW_LOW_VRAM=1).")
     print(f"  [preflight] VRAM вільно {free:.1f}/{total:.1f} GiB — OK")
-
-
-def gate_validate(graph_path: Path):
-    r = subprocess.run(
-        [sys.executable, str(VALIDATOR), "--wf", str(graph_path), "--server", COMFYUI, "--quiet"],
-        capture_output=True,
-        text=True,
-    )
-    if r.returncode != 0:
-        print((r.stdout or "") + (r.stderr or ""))
-        die(f"validate_workflow gate FAILED for {graph_path.name}")
-    print(f"  [gate] {graph_path.name}: OK")
 
 
 def diag_no_ref():
@@ -232,7 +194,7 @@ def run_graph(graph: dict, expect: str):
                 continue
             for node in entry.get("outputs", {}).values():
                 for item in node.get("images", []):
-                    if item["filename"].lower().endswith(MEDIA_EXTS):
+                    if item["filename"].lower().endswith(IMAGE_EXTS):
                         url = (
                             f"{COMFYUI}/view?filename={item['filename']}"
                             f"&subfolder={item.get('subfolder','')}&type={item.get('type','output')}"
@@ -273,7 +235,7 @@ def build_ref_plan(slots: list, uploaded: dict, mode: str, scene_label: str, dry
     sid = scene_label.split("_")[-1]
 
     if mode == "montage" and len(slots) > 1:
-        name = f"ref_scene_{sid}.png" if dry else upload(
+        name = f"ref_scene_{sid}.png" if dry else upload_file(
             compose_reference_sheet([CHARACTERS_DIR / f"{h}.png" for h in slots],
                                     COMPOSITE_DIR / f"ref_scene_{sid}.png"))
         return {"IMAGE_1": name}, f"refs=1 [montage] slot1=montage({'+'.join(slots)})", 1
@@ -386,7 +348,7 @@ def main():
     uploaded = {}
     for hero, path in sheets.items():
         if path.exists():
-            uploaded[hero] = upload(path)
+            uploaded[hero] = upload_file(path)
 
     if only in (None, "keyframes"):
         print(f"\n[02b] Keyframes ({len(scenes)})")

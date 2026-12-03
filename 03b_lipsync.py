@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import media  # noqa: E402  - FFMPEG/FFPROBE/FPS з спильного модуля
+from comfy import die  # noqa: E402  — спільний клієнт ComfyUI
 
 VIDEOS_DIR = ROOT / "videos"
 AUDIO_DIR = ROOT / "audio"
@@ -28,11 +29,6 @@ SCENES_JSON = ROOT / "scenes.json"
 FFMPEG = media.FFMPEG
 FFPROBE = media.FFPROBE
 FPS = media.FPS
-
-
-def die(msg: str):
-    print(f"ERROR: {msg}")
-    sys.exit(1)
 
 
 def dur(path: Path) -> float:

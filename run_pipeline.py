@@ -105,7 +105,7 @@ def main():
     GPU_STEPS = {"01_voice", "02_images", "03_video"}
     if any(c in GPU_STEPS for c, _, _ in steps):
         try:
-            ok, free, total = media.preflight_ok("http://127.0.0.1:8188")
+            ok, free, total = media.preflight_ok(media.COMFYUI_URL)
         except Exception:
             # ComfyUI не вiдповiдає -> nvidia-smi як резерв, iнакше трейсбек замiсть повiдомлення
             free, tot = media.nvidia_smi_free_gib()
@@ -125,7 +125,7 @@ def main():
 
     # DoD-гейт: валідатор усіх графів має давати 0 помилок ДО будь-якої генерації.
     if only is None:
-        rc = log.run("00_validate", "tools/validate_workflow.py", ["--server", "http://127.0.0.1:8188"])
+        rc = log.run("00_validate", "tools/validate_workflow.py", ["--server", media.COMFYUI_URL])
         if rc != 0:
             log.line("00_validate", "гейт не пройшов — далі не йдемо", level="error")
             log.finish("failed")
