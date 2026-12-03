@@ -5,6 +5,15 @@ __pycache__/
 models/holos/*.pt
 models/holos/.cache/
 
+# Важкі медіа-теки (нові/невідстежувані файли не мають потрапляти в git-чекпоінт)
+audio/
+images/
+videos/
+output/
+characters/*
+!characters/*.json
+models/
+
 # T1: реальні записи голосу приватні — у git лишається лише атестація (.json)
 voice_refs/*.wav
 voice_refs/*.m4a

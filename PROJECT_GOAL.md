@@ -16,8 +16,8 @@
    - Промпт I2V описує ТІЛЬКИ рух камери/міміку/дію (жодного опису зовнішності).
    - Зображення завантажується на сервер через `POST /upload/image`.
    - Кількість кадрів розраховується для `24 fps` за тривалістю аудіо з округленням вгору до формули `8*k + 1`.
-4. **Lip-Sync (`03b_lipsync.py` / нода LatentSync):** 
-   - Синхронізація губ персонажа у `videos/scene_{id}.mp4` під `audio/scene_{id}.wav` → `videos/scene_{id}_lipsync.mp4` (не перезаписувати вхідний файл).
+4. **Заміна звукової доріжки (`03b_lipsync.py`; рух губ дає LTX AV на кроці 03, нода LatentSync НЕ використовується — рішення техліда):**
+   - Детермінована заміна звукової доріжки згенерованого відео на чисту TTS-озвучку: `videos/scene_{id}.mp4` + `audio/scene_{id}.wav` → `videos/scene_{id}_lipsync.mp4` (не перезаписувати вхідний файл).
 5. **Assembly & Color Grading (`04_assemble.py`):** 
    - Збірка `videos/scene_{id}_lipsync.mp4` через `ffmpeg` (`-r 24`, `libx264 crf 20`, `aac 192k`).
    - Мікшування з `audio/background.wav` (`volume=0.18`), єдиний кольоровий профіль/LUT та легкий плівковий шум → `output/cartoon.mp4`.
@@ -32,4 +32,4 @@
 - `python tools/validate_workflow.py` — 0 помилок для всіх `workflows/*_api.json` (без заборонених вузлів `Reroute`, `StableAudioGenerate`, `StableAudioConditioning`, `StableSamplerNode` та нерозгорнутих UUID-підграфів).
 - `python run_pipeline.py --force` без помилок і ручного втручання регенерує всі медіа (`audio/scene_*.wav`, `images/scene_*.png`, `videos/scene_*.mp4`, `videos/scene_*_lipsync.mp4`) та збирає актуальний `output/cartoon.mp4`.
 - `python verify_audio.py` — 0 помилок (анти-заглушка: тиша, тон, дублікати, застарілі файли).
-- тільки безкоштовні рішення і ноди. Якщо треба щось завантажити - вантаж
+- тільки безкоштовні рішення і ноди. Якщо треба щось завантажити - завантажуй, не питаючи дозволу

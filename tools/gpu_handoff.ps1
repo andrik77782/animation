@@ -10,7 +10,10 @@
 #   add -StopAfter02 to stop right after step 02 (both eyeball gates analysed post-factum).
 param(
     [switch]$Auto,
-    [switch]$StopAfter02
+    [switch]$StopAfter02,
+    [switch]$EnsureLlm,
+    [switch]$StopLlm,
+    [switch]$EnsureComfy
 )
 
 $ErrorActionPreference = "Stop"
