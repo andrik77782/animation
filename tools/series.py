@@ -47,6 +47,8 @@ python tools/series.py episode <series> --number N --slug E --title T [--scenes 
 python tools/series.py lint <series> eNN_<slug> [--after-voice]
 python tools/series.py status <series>
 python tools/series.py promote <series> [--variant <file.png>] [--all] [--force]
+python tools/series.py collect <series> [--episodes e01_x,e02_y] [--force]
+python tools/series.py season <series> [--force]
 ```
 """
 from __future__ import annotations
@@ -55,9 +57,15 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import artifacts  # noqa: E402  (sidecar meta: write_meta/sha256_file)
+import media  # noqa: E402  (require_ffmpeg/FFPROBE — спільне джерело з 03b/04)
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -443,6 +451,193 @@ def cmd_promote(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------- collect
+
+_EP_DIR_RE = re.compile(r"^e(\d+)_.+$")
+
+
+def cmd_collect(args: argparse.Namespace) -> int:
+    """FINAL-рендер епізодів -> series/<slug>/output/eNN_x.mp4 (+ sidecar meta).
+
+    Копіювання атомарне: tmp у тій самій теці + os.replace (той самий патерн,
+    що в promote/artifacts). Без --force наявний ціль пропущується (exit 0).
+    """
+    _validate_slug(args.series)
+    s_dir = _series_dir(args.series)
+    if not (s_dir / "series.json").is_file():
+        die(f"Серію не знайдено: {s_dir}")
+
+    if args.episodes:
+        targets = []
+        for name in (e.strip() for e in args.episodes.split(",") if e.strip()):
+            src = s_dir / "episodes" / name / "output" / "cartoon.mp4"
+            if src.is_file():
+                targets.append((name, src))
+    else:
+        targets = []
+        ep_root = s_dir / "episodes"
+        if ep_root.is_dir():
+            for ep_dir in sorted(ep_root.iterdir()):
+                if ep_dir.is_dir() and _EP_DIR_RE.match(ep_dir.name):
+                    src = ep_dir / "output" / "cartoon.mp4"
+                    if src.is_file():
+                        targets.append((ep_dir.name, src))
+
+    if not targets:
+        die("Немає що колектувати: ні в одного епізоду немає output/cartoon.mp4 "
+            "(спочатку прогони run_pipeline --episode)")
+
+    out_dir = s_dir / "output"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, src in targets:
+        dst = out_dir / f"{name}.mp4"
+        if dst.exists() and not args.force:
+            print(f"{name} -> пропущено ({dst} вже існує; --force щоб перезаписати)")
+            continue
+        tmp = dst.with_name(dst.name + ".tmp")
+        try:
+            tmp.write_bytes(src.read_bytes())
+            os.replace(tmp, dst)
+        finally:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+        artifacts.write_meta(dst, {
+            "source": str(src.relative_to(REPO)),
+            "episode": name,
+        })
+        size_mb = dst.stat().st_size / (1024 * 1024)
+        print(f"{name} -> скопійовано ({size_mb:.1f} МБ)")
+    return 0
+
+
+# --------------------------------------------------------------- season
+
+def _ffprobe_streams(path: Path) -> tuple:
+    """(codec_name, width, height, r_frame_rate) першого відеопотоку через ffprobe."""
+    r = subprocess.run(
+        [media.FFPROBE, "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=codec_name,width,height,r_frame_rate",
+         "-of", "json", str(path)],
+        capture_output=True, text=True,
+    )
+    data = json.loads((r.stdout or "").strip() or "{}")
+    streams = data.get("streams") or []
+    if not streams:
+        return ("?", "?", "?", "?")
+    s = streams[0]
+    return (str(s.get("codec_name", "?")), str(s.get("width", "?")),
+            str(s.get("height", "?")), str(s.get("r_frame_rate", "?")))
+
+
+def _concat_list_line(path: Path) -> str:
+    return "file '" + str(path).replace("'", "'\\''") + "'\n"
+
+
+def cmd_season(args: argparse.Namespace) -> int:
+    """Збірка сезону: ffmpeg concat (list-file -> -c copy) з колектованих епізодів.
+
+    Порядок: intro (якщо є), епізоди за ЧИСЛОВИМ номером, outro (якщо є).
+    season.json пишеться ЗАВЖДИ (навіть при skip) — це звіт.
+    """
+    _validate_slug(args.series)
+    s_dir = _series_dir(args.series)
+    if not (s_dir / "series.json").is_file():
+        die(f"Серію не знайдено: {s_dir}")
+    out_dir = s_dir / "output"
+
+    episodes = []   # [(number, stem, path)]
+    if out_dir.is_dir():
+        for f in sorted(out_dir.iterdir()):
+            if f.is_file() and f.name.endswith(".mp4") and not f.name.startswith("season"):
+                m = re.match(r"^e(\d+)_(.+)\.mp4$", f.name)
+                if m:
+                    episodes.append((int(m.group(1)), f"e{m.group(1)}_{m.group(2)}", f))
+    if not episodes:
+        die(f"Нічого пакувати: у {out_dir} немає eNN_x.mp4 (спочатку collect)")
+    episodes.sort(key=lambda t: (t[0], t[1]))
+
+    assets = s_dir / "assets"
+    intro = assets / "intro.mp4"
+    outro = assets / "outro.mp4"
+    chain = ([intro] if intro.is_file() else []) \
+        + [f for _, _, f in episodes] \
+        + ([outro] if outro.is_file() else [])
+
+    # Сумісність для concat demuxer: усі файли мусять бути однакими за
+    # кодеком/роздільністю/fps. ffprobe недоступний -> WARN і пропускаємо (legacy).
+    if media.FFPROBE:
+        try:
+            infos = [(f.name, _ffprobe_streams(f)) for f in chain]
+        except FileNotFoundError:
+            infos = []
+            print("WARN: ffprobe недоступний — перевірку сумісності пропущено")
+        if infos:
+            unique = {info for _, info in infos}
+            if len(unique) > 1:
+                table = "\n".join(
+                    f"  {name}: {info[0]} {info[1]}x{info[2]} @{info[3]}"
+                    for name, info in infos)
+                die("Розбіжності в ланцюгу concat (codec/width/height/fps):\n" + table)
+
+    season_path = out_dir / "season.mp4"
+    if season_path.exists() and not args.force:
+        print(f"пропущено ({season_path} вже існує; --force щоб перебрати)")
+    else:
+        ffmpeg = media.require_ffmpeg()
+        fd, list_path = tempfile.mkstemp(suffix=".txt", prefix="season_list_")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as lf:
+                for f in chain:
+                    lf.write(_concat_list_line(f))
+            tmp = out_dir / "season.mp4.tmp"
+            r = subprocess.run(
+                [ffmpeg, "-y", "-f", "concat", "-safe", "0",
+                 "-i", list_path, "-c", "copy", str(tmp)],
+                capture_output=True, text=True,
+            )
+            if r.returncode != 0:
+                die(f"ffmpeg concat впав (rc={r.returncode}): "
+                    f"{(r.stderr or '').strip()[:400]}")
+            os.replace(tmp, season_path)
+        finally:
+            try:
+                os.unlink(list_path)
+            except OSError:
+                pass
+            try:
+                (out_dir / "season.mp4.tmp").unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    total_sec = None
+    if media.FFPROBE:
+        durs = []
+        for f in chain:
+            try:
+                durs.append(media.probe_duration(f))
+            except Exception:
+                pass
+        if durs:
+            total_sec = round(sum(durs), 2)
+
+    _write_json(out_dir / "season.json", {
+        "episodes": [stem for _, stem, _ in episodes],
+        "has_intro": intro.is_file(),
+        "has_outro": outro.is_file(),
+        "sha256": artifacts.sha256_file(season_path) if season_path.is_file() else None,
+        "total_sec": total_sec,
+    })
+
+    ep_names = ", ".join(stem for _, stem, _ in episodes)
+    size_mb = season_path.stat().st_size / (1024 * 1024) if season_path.is_file() else 0.0
+    print(f"Сезон: {len(episodes)} епізодів ({ep_names}); "
+          f"intro: {'так' if intro.is_file() else 'ні'}, "
+          f"outro: {'так' if outro.is_file() else 'ні'}")
+    print(f"{season_path} ({size_mb:.1f} МБ) + season.json")
+    return 0
+
 # ---------------------------------------------------------------- main
 
 def build_parser() -> argparse.ArgumentParser:
@@ -483,6 +678,18 @@ def build_parser() -> argparse.ArgumentParser:
                         help="для кожного героя — перший за алфавітом варіант")
     p_prom.add_argument("--force", action="store_true", help="перезаписати наявний locked-файл")
     p_prom.set_defaults(func=cmd_promote)
+
+    p_coll = sub.add_parser("collect", help="FINAL-рендер епізодів -> series/<slug>/output/")
+    p_coll.add_argument("series")
+    p_coll.add_argument("--episodes",
+                        help="coma-перелік eNN_x; за замовчуванням — всі з cartoon.mp4")
+    p_coll.add_argument("--force", action="store_true", help="перезаписати наявні цілі")
+    p_coll.set_defaults(func=cmd_collect)
+
+    p_seas = sub.add_parser("season", help="ffmpeg concat колектованих епізодів -> output/season.mp4")
+    p_seas.add_argument("series")
+    p_seas.add_argument("--force", action="store_true", help="перебрати наявний season.mp4")
+    p_seas.set_defaults(func=cmd_season)
 
     return parser
 

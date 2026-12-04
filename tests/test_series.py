@@ -7,6 +7,7 @@ patch-ять REPO через mock — жодної мережі, GPU чи дис
 import importlib.util
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -301,6 +302,108 @@ class TestStatus(SeriesTestBase):
         self.assertIn("planned", out)
         self.assertIn("output:OK", out)
         self.assertIn("audio:MISSING", out)
+
+
+class TestSeasonCollect(SeriesTestBase):
+    """P4: collect (копія FINAL-рендерів + meta) і season (ffmpeg concat)."""
+
+    def _make_rendered_episode(self, s_dir, ep_name):
+        ep_dir = s_dir / "episodes" / ep_name
+        (ep_dir / "output").mkdir(parents=True)
+        (ep_dir / "output" / "cartoon.mp4").write_bytes(f"RENDER:{ep_name}".encode())
+        return ep_dir
+
+    # ------------------------------------------------------------ collect
+
+    def test_collect_copies_cartoon_with_meta(self):
+        s_dir = self.make_series()
+        self._make_rendered_episode(s_dir, "e01_x")
+        rc, out = self.run_main(["collect", "chunky-friends"])
+        self.assertEqual(rc, 0)
+        dst = s_dir / "output" / "e01_x.mp4"
+        self.assertTrue(dst.is_file())
+        self.assertEqual(dst.read_bytes(), b"RENDER:e01_x")
+        meta_path = s_dir / "output" / "e01_x.meta.json"
+        self.assertTrue(meta_path.is_file())
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        self.assertEqual(meta["inputs"]["episode"], "e01_x")
+        self.assertTrue(meta["inputs"]["source"].endswith("e01_x/output/cartoon.mp4".replace("/", os.sep)))
+        self.assertIn("artifact_sha256", meta)
+        self.assertIn("скопійовано", out)
+
+    def test_collect_repeat_without_force_skips(self):
+        s_dir = self.make_series()
+        ep_dir = self._make_rendered_episode(s_dir, "e01_x")
+        rc, _ = self.run_main(["collect", "chunky-friends"])
+        self.assertEqual(rc, 0)
+        dst = s_dir / "output" / "e01_x.mp4"
+        dst.write_bytes(b"FIRST")          # свідомо «зіпсувати» ціль
+        (ep_dir / "output" / "cartoon.mp4").write_bytes(b"SECOND")
+        rc, out = self.run_main(["collect", "chunky-friends"])
+        self.assertEqual(rc, 0)            # всі пропущені — це не помилка
+        self.assertIn("пропущено", out)
+        self.assertEqual(dst.read_bytes(), b"FIRST")
+        # --force перезаписує
+        rc, _ = self.run_main(["collect", "chunky-friends", "--force"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(dst.read_bytes(), b"SECOND")
+
+    def test_collect_without_renders_dies(self):
+        self.make_series()
+        with self.assertRaises(SystemExit) as ctx:
+            self.run_main(["collect", "chunky-friends"])
+        self.assertEqual(ctx.exception.code, 1)
+
+    # ------------------------------------------------------------- season
+
+    def test_season_orders_episodes_and_writes_json(self):
+        s_dir = self.make_series()
+        out_dir = s_dir / "output"
+        out_dir.mkdir()
+        # Навмисно у зворотньому порядку створення: e02 першим на диску.
+        (out_dir / "e02_b.mp4").write_bytes(b"EP02")
+        (out_dir / "e01_a.mp4").write_bytes(b"EP01")
+
+        captured = {}
+
+        def fake_run(cmd, **kw):
+            exe = Path(str(cmd[0])).name.lower()
+            if exe.startswith("ffprobe"):
+                if "format=duration" in cmd:
+                    return mock.Mock(stdout="5.0\n", stderr="", returncode=0)
+                return mock.Mock(
+                    stdout=json.dumps({"streams": [
+                        {"codec_name": "h264", "width": 1280,
+                         "height": 720, "r_frame_rate": "24/1"}]}),
+                    stderr="", returncode=0)
+            # ffmpeg concat: list-file має вже існувати з правильним порядком.
+            list_path = Path(cmd[cmd.index("-i") + 1])
+            captured["list"] = list_path.read_text(encoding="utf-8")
+            Path(cmd[-1]).write_bytes(b"SEASONDATA")
+            return mock.Mock(stdout="", stderr="", returncode=0)
+
+        with mock.patch.object(series.subprocess, "run", side_effect=fake_run), \
+                mock.patch.object(series.media, "FFMPEG", "ffmpeg"), \
+                mock.patch.object(series.media, "FFPROBE", "ffprobe"):
+            rc, out = self.run_main(["season", "chunky-friends"])
+        self.assertEqual(rc, 0)
+
+        lines = [l for l in captured["list"].splitlines() if l.strip()]
+        self.assertEqual(len(lines), 2)
+        self.assertIn("e01_a.mp4", lines[0])   # e01 ПЕРШИЙ попереду e02
+        self.assertIn("e02_b.mp4", lines[1])
+
+        season = out_dir / "season.mp4"
+        self.assertTrue(season.is_file())
+        self.assertEqual(season.read_bytes(), b"SEASONDATA")
+
+        sj = json.loads((out_dir / "season.json").read_text(encoding="utf-8"))
+        self.assertEqual(sj["episodes"], ["e01_a", "e02_b"])
+        self.assertFalse(sj["has_intro"])
+        self.assertFalse(sj["has_outro"])
+        self.assertEqual(len(sj["sha256"]), 64)
+        self.assertEqual(sj["total_sec"], 10.0)   # 2 файли по 5.0 с з фейкового ffprobe
+        self.assertIn("2 епізодів", out)
 
 
 if __name__ == "__main__":
