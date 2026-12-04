@@ -167,15 +167,15 @@ series/*/output/*.mp4
 
 ## 6. Покроковий план впровадження
 
-| Фаза | Що | Результат / DoD |
-|---|---|---|
-| **P0** | Цей документ, схеми `series.json`/`episode.json`, правила `.gitignore`, правка `PROJECT_GOAL.md` («епізод = 3..10 сцен, кожна ≤ 4.5 с») | docs green, код не змінений |
-| **P1** | `tools/workspace.py`; усі 7 скриптів + `verify_audio.py` + `runlog` беруть шляхи з нього; `run_pipeline.py --episode` | legacy-прогін дає байт-у-байт ту саму поведінку; +нові тести; 81+ OK |
-| **P2** | `tools/series.py`: `new / episode / lint / status` | `new`+`episode` створюють валідні теки; `lint` ловить битий promts/довгі сцени |
-| **P3** | `05 --series`, `series.py characters/promote`; `02` читає аркуші серії; slug-герої | епізод рендериться з geoргі-аркушами, без `heroN` |
-| **P4** | `series.py collect/season`; `06_season.py` (або підкоманда) | 2 епізоди → `season.mp4`, порядок за `number` |
-| **P5** | Міграція контенту: `series/chunky-friends/episodes/e01_…` з текстом від `@writer` | перший справжній епізод про Georgie та компанію |
-| **P6** | `PROJECT_GOAL.md`/`AGENTS.md`/`README.md` фінально описують серійний режим | docs = код |
+| Фаза | Що | Результат / DoD | Статус |
+|---|---|---|---|
+| **P0** | Цей документ, схеми `series.json`/`episode.json`, правила `.gitignore`, правка `PROJECT_GOAL.md` («епізод = 3..10 сцен, кожна ≤ 4.5 с») | docs green, код не змінений | ✅ виконано |
+| **P1** | `tools/workspace.py`; усі 7 скриптів + `verify_audio.py` + `runlog` беруть шляхи з нього; `run_pipeline.py --episode` | legacy-прогін дає байт-у-байт ту саму поведінку; +нові тести; 81+ OK | ✅ `c4c47b8` (89 тестів) |
+| **P2** | `tools/series.py`: `new / episode / lint / status` | `new`+`episode` створюють валідні теки; `lint` ловить битий promts/довгі сцени | ✅ `5463e23` (+11 тестів) |
+| **P3** | `05 --series`, `series.py promote`; `02` читає аркуші серії; slug-герої | епізод рендериться з геоrgі-аркушами, без `heroN` | ✅ `537fa48` (+4 тести) |
+| **P4** | `series.py collect/season` (окремо `06_season.py` НЕ створювався — логіка в підкоманді) | 2 епізоди → `season.mp4`, порядок за `number` | ✅ `59712c0` (+4 тести) |
+| **P5** | Міграція контенту: `promts.txt`/`poem.txt` від `@writer` на Georgie/Elly/Tygo/Bobby | перший справжній епізод про Georgie та компанію | ✅ `cdebdb8` (корінь; перший `series/…` епізод — наступний крок) |
+| **P6** | `PROJECT_GOAL.md`/`AGENTS.md`/`README.md` фінально описують серійний режим | docs = код | ✅ цей коміт |
 
 Кожна фаза — окремий коміт після `py_compile` + `validate_workflow.py` (4/4) +
 `unittest` + `@reviewer` GO.

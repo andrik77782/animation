@@ -7,7 +7,7 @@
 1. **Audio First (`01_generate_voice.py`)**: Таймінги сцен визначаються виключно файлами `audio/scene_{id}.wav` та `scenes.json`.
 2. **Character Consistency & Keyframes (`02_generate_images.py`)**:
    - Перед генерацією відео обов'язково генеруються стартові кадри `images/scene_{id}.png`.
-   - Обов'язкове збереження зовнішності 4 героїв із `promts.txt` (через референси Character Sheets / Flux Redux / LoRA) та додавання фіксованого стилістичного суфіксу (Krea2 Turbo + qwen_image_vae + ReferenceLatent + 05_generate_characters.py).
+   - Обов'язкове збереження зовнішності героїв із `promts.txt` (ключі = slug: `[georgie]`, `[elly]`, `[tygo]`, `[bobby]`; через референси Character Sheets / Flux Redux / LoRA) та додавання фіксованого стилістичного суфіксу (Krea2 Turbo + qwen_image_vae + ReferenceLatent + 05_generate_characters.py).
 3. **Motion & I2V (`03_comfy_runner.py`)**:
    - Промпт для I2V описує ТІЛЬКИ рух камери, міміку та дію (не дублює опис зовнішності з картинки).
    - Перед запуском I2V зображення обов'язково завантажується на сервер через `POST /upload/image`.

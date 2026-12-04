@@ -5,7 +5,7 @@
 
 Ланцюжок: `01_generate_voice.py` → `02_generate_images.py` → `03_comfy_runner.py` → `03b_lipsync.py` → `04_assemble.py` → `output/cartoon.mp4`.
 
-Серійний режим (франшиза → епізоди → сезон): див. [SERIES.md](SERIES.md).
+Серійний режим (франшиза → епізоди → сезон): див. [SERIES.md](SERIES.md). Інструмент: `python tools/series.py new|episode|lint|status|promote|collect|season`.
 
 ## Підготовка свіжого клону
 1. Створити venv `.venv/` і поставити залежності за `requirements-lock-after-holos.txt` (сам venv у git не входить).
