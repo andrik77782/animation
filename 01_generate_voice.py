@@ -33,19 +33,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TOOLS_DIR = ROOT / "tools"
-AUDIO_DIR = ROOT / "audio"
-POEM_FILE = ROOT / "poem.txt"
-VOICES_FILE = ROOT / "voices.json"
-SCENES_JSON = ROOT / "scenes.json"
+sys.path.insert(0, str(TOOLS_DIR))
+import workspace as wsmod  # noqa: E402
+WS = wsmod.resolve()
+AUDIO_DIR = WS.audio_dir
+POEM_FILE = WS.poem
+VOICES_FILE = WS.input_path("voices.json")
+SCENES_JSON = WS.scenes_json
 FULL_DIALOGUE = AUDIO_DIR / "full_dialogue.wav"
 
-sys.path.insert(0, str(TOOLS_DIR))
 from comfy import die  # noqa: E402  — спільний клієнт ComfyUI
 
 ENGINES = ("holos", "ukrainian-tts")
 HOLOS_SR = 24000          # фактичний sample_rate декодера HolosTTS
 EXPECTED_SR = 22050       # контракт проєкту (його перевіряє verify_audio.py)
-EXPECTED_SCENES = 5
+EXPECTED_SCENES = WS.expected_scenes()
 MIN_DURATION = 0.4
 MAX_DURATION = 60.0
 MIN_REF_DURATION = 6.0    # VoiceEncoder обрізає на 30 с — коротший запис не дає тембру
@@ -112,8 +114,8 @@ def check_reference(cfg: dict) -> dict:
     if not isinstance(att_rel, str) or not att_rel.strip():
         die(f"{VOICES_FILE.name}: reference.attestation муси бути непорожнім шляхом")
 
-    wav_path = ROOT / wav_rel
-    att_path = ROOT / att_rel
+    wav_path = WS.input_path(wav_rel)
+    att_path = WS.input_path(att_rel)
     if not wav_path.exists():
         die(f"{wav_rel} не знайдено. Клонування без реального запизу заборонено "
             f"(PROJECT_GOAL.md). Запиши 6-30 с свого голосу і повтори.")
@@ -514,7 +516,7 @@ def main() -> None:
     count = len(lines)
     tmp_scene: dict[int, Path] = {i: AUDIO_DIR / f".scene_{i}.wav.tmp" for i in range(count)}
     tmp_full = AUDIO_DIR / ".full_dialogue.wav.tmp"
-    tmp_scenes = ROOT / ".scenes.json.tmp"
+    tmp_scenes = SCENES_JSON.parent / ".scenes.json.tmp"
     tmp_paths = list(tmp_scene.values()) + [tmp_full, tmp_scenes]
 
     try:

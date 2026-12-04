@@ -25,14 +25,16 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import artifacts  # noqa: E402  — sidecar-метадані свіжості (tools/artifacts.py)
 import media  # noqa: E402  — єдине джерело формули кадрів, ffprobe і preflight VRAM
+import workspace as wsmod  # noqa: E402
 from comfy import (die, substitute, upload_file, gate_validate, comfy_up, load_graph,  # noqa: E402
                    run_workflow)
-VIDEOS_DIR = ROOT / "videos"
-IMAGES_DIR = ROOT / "images"
-AUDIO_DIR = ROOT / "audio"
-WORKFLOWS_DIR = ROOT / "workflows"
-SCENES_JSON = ROOT / "scenes.json"
-PROMTS_TXT = ROOT / "promts.txt"
+WS = wsmod.resolve()
+VIDEOS_DIR = WS.videos_dir
+IMAGES_DIR = WS.images_dir
+AUDIO_DIR = WS.audio_dir
+WORKFLOWS_DIR = WS.workflows_dir
+SCENES_JSON = WS.scenes_json
+PROMTS_TXT = WS.promts
 
 VIDEO_GRAPH = WORKFLOWS_DIR / "video_i2v_api.json"
 AUDIO_GRAPH = WORKFLOWS_DIR / "audio_workflow_api.json"

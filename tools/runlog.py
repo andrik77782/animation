@@ -19,13 +19,13 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-LOG_DIR = ROOT / "logs"
-
 # tools/ у sys.path — щоб import media не залежав від того, хто викликав runlog
 # (run_pipeline.py вставляє його сам, але прямий виклик runlog — вже ні).
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import media  # noqa: E402  — єдине джерело правди для ffmpeg/ffprobe
+from workspace import REPO_ROOT, resolve as resolve_workspace  # noqa: E402
+
+ROOT = REPO_ROOT  # скрипти та .venv живуть у корені репозиторію
 
 
 def sha256_12(path) -> str:
@@ -93,13 +93,15 @@ def env_snapshot(comfy_base="http://127.0.0.1:8188") -> dict:
 
 
 class RunLogger:
-    def __init__(self, tag="pipeline"):
-        LOG_DIR.mkdir(parents=True, exist_ok=True)
+    def __init__(self, tag="pipeline", ws=None):
+        self.ws = ws or resolve_workspace()
+        self.log_dir = self.ws.logs_dir
+        self.log_dir.mkdir(parents=True, exist_ok=True)
         ts = time.strftime("%Y%m%d_%H%M%SZ", time.gmtime())
         self.tag = tag
         self.ts = ts
-        self.text_path = LOG_DIR / f"{tag}_{ts}.log"
-        self.json_path = LOG_DIR / f"{tag}_{ts}.json"
+        self.text_path = self.log_dir / f"{tag}_{ts}.log"
+        self.json_path = self.log_dir / f"{tag}_{ts}.json"
         self.events = []
         self._fh = open(self.text_path, "a", encoding="utf-8", buffering=1)
 
@@ -154,7 +156,7 @@ class RunLogger:
 
     # --- підсумок ------------------------------------------------------------
     def check(self, step, rel_path, expect=True, expect_dur=None, tol=0.05):
-        p = ROOT / rel_path
+        p = self.ws.root / rel_path
         exists = p.exists()
         info = probe(p) if exists else {}
         rec = {"path": rel_path, "exists": exists,
@@ -180,6 +182,6 @@ class RunLogger:
         with open(self.json_path, "w", encoding="utf-8") as f:
             json.dump(out, f, indent=2, ensure_ascii=False)
         for ext in (".log", ".json"):
-            shutil.copyfile(str(self.text_path if ext == ".log" else self.json_path), str(LOG_DIR / f"latest{ext}"))
-        print(f"\nLOG: {self.text_path}\nJSON: {self.json_path}\n(копії: logs/latest.log, logs/latest.json)")
+            shutil.copyfile(str(self.text_path if ext == ".log" else self.json_path), str(self.log_dir / f"latest{ext}"))
+        print(f"\nLOG: {self.text_path}\nJSON: {self.json_path}\n(копії: {self.log_dir / 'latest.log'}, {self.log_dir / 'latest.json'})")
         return out

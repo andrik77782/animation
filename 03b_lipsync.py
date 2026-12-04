@@ -22,11 +22,13 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import artifacts  # noqa: E402  — sidecar-метадані свіжості (tools/artifacts.py)
 import media  # noqa: E402  - FFMPEG/FFPROBE/FPS з спильного модуля
+import workspace as wsmod  # noqa: E402
 from comfy import die  # noqa: E402  — спільний клієнт ComfyUI
 
-VIDEOS_DIR = ROOT / "videos"
-AUDIO_DIR = ROOT / "audio"
-SCENES_JSON = ROOT / "scenes.json"
+WS = wsmod.resolve()
+VIDEOS_DIR = WS.videos_dir
+AUDIO_DIR = WS.audio_dir
+SCENES_JSON = WS.scenes_json
 
 FPS = media.FPS
 

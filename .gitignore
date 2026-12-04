@@ -30,3 +30,17 @@ logs/*
 .vscode/
 Thumbs.db
 desktop.ini
+
+# P1 §4b: теки франшиз і епізодів. episode.json свідомо НЕ ігнорується (він tracked).
+series/*/characters/variants/
+series/*/characters/*.png
+!series/*/characters/cast.json
+series/*/episodes/*/audio/
+series/*/episodes/*/images/
+series/*/episodes/*/videos/
+series/*/episodes/*/output/
+series/*/episodes/*/logs/
+series/*/episodes/*/scenes.json
+series/*/episodes/*/*.meta.json
+series/*/output/*.mp4
+series/*/assets/*.mp4

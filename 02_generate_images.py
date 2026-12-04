@@ -43,13 +43,15 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import artifacts  # noqa: E402  — sidecar-метаданi свiжостi
 import media  # noqa: E402  — спільний preflight VRAM
+import workspace as wsmod  # noqa: E402
 from comfy import die, substitute, upload_file, gate_validate, run_workflow  # noqa: E402  — спільний клієнт ComfyUI
 
-IMAGES_DIR = ROOT / "images"
-CHARACTERS_DIR = ROOT / "characters"
-WORKFLOWS_DIR = ROOT / "workflows"
-SCENES_JSON = ROOT / "scenes.json"
-PROMTS_TXT = ROOT / "promts.txt"
+WS = wsmod.resolve()
+IMAGES_DIR = WS.images_dir
+CHARACTERS_DIR = WS.characters_dir
+WORKFLOWS_DIR = WS.workflows_dir
+SCENES_JSON = WS.scenes_json
+PROMTS_TXT = WS.promts
 
 COMFYUI = media.COMFYUI_URL
 SHEET_GRAPH = WORKFLOWS_DIR / "character_sheet_api.json"

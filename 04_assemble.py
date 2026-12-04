@@ -13,14 +13,16 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import artifacts  # noqa: E402  — sidecar-метадані свіжості (tools/artifacts.py)
 import media  # noqa: E402
+import workspace as wsmod  # noqa: E402
 
 FPS = media.FPS
 
-SCENES_JSON = ROOT / "scenes.json"
-AUDIO_GRAPH = ROOT / "workflows" / "audio_workflow_api.json"
-VIDEO_DIR = ROOT / "videos"
-AUDIO_DIR = ROOT / "audio"
-OUTPUT_DIR = ROOT / "output"
+WS = wsmod.resolve()
+SCENES_JSON = WS.scenes_json
+AUDIO_GRAPH = WS.workflows_dir / "audio_workflow_api.json"
+VIDEO_DIR = WS.videos_dir
+AUDIO_DIR = WS.audio_dir
+OUTPUT_DIR = WS.output_dir
 
 # Вихід кроку 03b (не перезаписуємо вхідні відео 03)
 LIPSYNC_SUFFIX = "_lipsync.mp4"
@@ -94,7 +96,7 @@ def main():
 
     voice_inputs = []
     for s in scenes:
-        vf = ROOT / s["voice_file"]
+        vf = WS.root / s["voice_file"]
         if not vf.exists():
             print(f"ERROR: {vf} not found. Run 01_generate_voice.py first.")
             sys.exit(1)
@@ -107,7 +109,7 @@ def main():
             print(f"ERROR: scenes.json: scene_{s['id']} без sha256 — Run 01 first.")
             sys.exit(1)
         try:
-            audio_sha = media.pcm_sha256(ROOT / s["voice_file"])
+            audio_sha = media.pcm_sha256(WS.root / s["voice_file"])
         except Exception as exc:
             print(f"ERROR: scene_{s['id']}: не вдалося прочитати {s['voice_file']} як WAV ({exc}) — Run 01 first.")
             sys.exit(1)

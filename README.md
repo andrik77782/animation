@@ -5,6 +5,8 @@
 
 Ланцюжок: `01_generate_voice.py` → `02_generate_images.py` → `03_comfy_runner.py` → `03b_lipsync.py` → `04_assemble.py` → `output/cartoon.mp4`.
 
+Серійний режим (франшиза → епізоди → сезон): див. [SERIES.md](SERIES.md).
+
 ## Підготовка свіжого клону
 1. Створити venv `.venv/` і поставити залежності за `requirements-lock-after-holos.txt` (сам venv у git не входить).
 2. Голос: `voices.json` зараз має `"engine": "holos"` — zero-shot клонування реального голосу власника. Потрібні `voice_refs/my_voice.wav` (6–30 с) і атестація `voice_refs/my_voice.json` (створити через `python tools/voice_attest.py --wav ... --recorded-by ... --consent`). Сирі записи `voice_refs/*.wav|m4a|mp3` у git **не входять** — це біометрія.

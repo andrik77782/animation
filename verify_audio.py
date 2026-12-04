@@ -25,13 +25,15 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 import media  # noqa: E402  — єдине джерело правди для медіа-вимірювань
+import workspace as wsmod  # noqa: E402
 
-AUDIO_DIR = ROOT / "audio"
-SCENES_JSON = ROOT / "scenes.json"
-VOICES_FILE = ROOT / "voices.json"
+WS = wsmod.resolve()
+AUDIO_DIR = WS.audio_dir
+SCENES_JSON = WS.scenes_json
+VOICES_FILE = WS.input_path("voices.json")
 FULL_DIALOGUE = AUDIO_DIR / "full_dialogue.wav"
 
-EXPECTED_SCENES = 5
+EXPECTED_SCENES = WS.expected_scenes()
 EXPECTED_IDS = list(range(EXPECTED_SCENES))
 ENGINES = ("holos", "ukrainian-tts")
 BASE_REQUIRED_KEYS = (
@@ -123,11 +125,13 @@ def main() -> None:
         report.fail(f"{VOICES_FILE.name}: корінь мусить бути object")
         voices_cfg = {}
 
-    poem_path = ROOT / "poem.txt"
+    poem_path = WS.poem
     poem = ([ln.strip() for ln in poem_path.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]
             if poem_path.exists() else [])
     report.check(len(poem) == EXPECTED_SCENES,
                  f"poem.txt: очікується {EXPECTED_SCENES} непорожніх рядків, знайдено {len(poem)}")
+    if not poem_path.exists():
+        report.fail(f"{poem_path}: не знайдено у {WS.root} — епізод без poem.txt")
 
     expected_sr = voices_cfg.get("sample_rate")
     report.check(expected_sr == 22050, f"{VOICES_FILE.name}: sample_rate={expected_sr!r}, очікується 22050")
@@ -143,7 +147,7 @@ def main() -> None:
         if not isinstance(ref_cfg, dict) or not ref_cfg.get("wav"):
             report.fail(f"{VOICES_FILE.name}: engine='holos' без reference.wav")
         else:
-            ref_path = ROOT / str(ref_cfg["wav"])
+            ref_path = WS.input_path(str(ref_cfg["wav"]))
             if not report.check(ref_path.exists(), f"reference: {ref_cfg['wav']} не знайдено"):
                 ref_path = None
             if ref_path is not None:
@@ -210,7 +214,7 @@ def main() -> None:
         expected_rel = f"audio/scene_{sid}.wav"
         if not report.check(rel == expected_rel, f"scene {sid}: voice_file='{rel}', очікується '{expected_rel}'"):
             continue
-        path = ROOT / rel
+        path = WS.root / rel
         if not report.check(path.exists(), f"scene {sid}: файл не існує: {rel}"):
             continue
         scene_paths[sid] = path
