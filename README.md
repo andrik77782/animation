@@ -39,3 +39,11 @@
 ```
 
 Скрипт переписує історію та робить force-push. Уже зроблені копії це не відкличе; після нього попроси GitHub Support очистити кеш і форки.
+
+## Варіанти героїв (character concepts)
+
+```
+python 05_generate_characters.py --plan
+python 05_generate_characters.py
+Результат: characters/variants/<slug>/variant_XX_<style>.png + contact_sheet.png + index.json
+```
