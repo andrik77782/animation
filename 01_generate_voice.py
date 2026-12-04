@@ -269,8 +269,8 @@ def load_tts_api():
     return TTS, Voices, Stress
 
 
-def publish_ukrainian_tts(pairs: list[tuple[Path, Path]]) -> None:
-    """Публікація tmp -> target з відкатом для ukrainian-tts."""
+def publish_atomic(pairs: list[tuple[Path, Path]]) -> None:
+    """tmp -> target з відкатом, обидва рушії."""
     backups: list[tuple[Path, Path]] = []
     done: list[Path] = []
     ok = False
@@ -302,11 +302,6 @@ def publish_ukrainian_tts(pairs: list[tuple[Path, Path]]) -> None:
                     bak.unlink(missing_ok=True)
                 except OSError:
                     pass
-
-
-def publish_holos() -> None:
-    """Для holos модії аудіо уже знаходиться на final paths, потрібно лише записати scenes.json."""
-    pass  # Файли вже у final locations з synth_holos
 
 
 def synthesize_to_ukrainian(tts, text: str, voice_value: str, stress_value: str, tmp_path: Path) -> None:
@@ -409,9 +404,6 @@ def synth_holos(lines: list[str], voices: dict, tmp_scene: dict[int, Path]) -> d
             y = audio.squeeze(0).detach().to(torch.float32).cpu().numpy().reshape(-1)
             y = librosa.resample(y, orig_sr=HOLOS_SR, target_sr=EXPECTED_SR).astype(np.float32)
             arrays.append(y)
-            # Write WAV directly to final path (bypass tmp naming issue with soundfile)
-            final_wav = AUDIO_DIR / f"scene_{idx}.wav"
-            sf.write(str(final_wav), y, EXPECTED_SR, subtype="PCM_16", format="WAV")
             extra[idx] = {"phonemes_sha256": hashlib.sha256(phonemes.encode("utf-8")).hexdigest()}
             print(f"    -> {y.size / EXPECTED_SR:.3f}s (phonemes sha {extra[idx]['phonemes_sha256'][:12]})")
     finally:
@@ -421,6 +413,8 @@ def synth_holos(lines: list[str], voices: dict, tmp_scene: dict[int, Path]) -> d
 
     if not arrays:
         die("holos не згенерував жодної сцени")
+    if len(arrays) != len(lines):
+        die(f"holos: масивів {len(arrays)}, а сцен {len(lines)} — якийсь пропущено")
     peak = max(float(np.max(np.abs(y))) for y in arrays)
     if peak < MIN_PEAK:
         die(f"HolosTTS повернув тишу (peak={peak:.6f}) — перевір референс і фонеми")
@@ -428,15 +422,15 @@ def synth_holos(lines: list[str], voices: dict, tmp_scene: dict[int, Path]) -> d
     if gain < 1.0:
         print(f"[WARN] clip-guard: peak={peak:.4f} -> gain={gain:.4f} (один для всіх сцен)")
 
+    # Усі wav пишемо у tmp — у фінал іде лише через publish_atomic (після успіху всіх сцен).
     for idx, y in enumerate(arrays):
-        sf.write(str(AUDIO_DIR / f"scene_{idx}.wav"), y * gain, EXPECTED_SR, subtype="PCM_16", format="WAV")
+        sf.write(str(tmp_scene[idx]), y * gain, EXPECTED_SR, subtype="PCM_16", format="WAV")
     return extra
 
 
 def collect_records(lines: list[str], voices: dict, tmp_scene: dict[int, Path],
                     extra: dict) -> list[dict]:
     engine = voices["engine"]
-    print(f"DEBUG collect_records: voices.engine={voices['engine']!r}, engine={engine!r}, voices dict engine key: {list(voices.keys())}")
     cursor = 0.0
     records: list[dict] = []
     for idx, text in enumerate(lines):
@@ -449,7 +443,7 @@ def collect_records(lines: list[str], voices: dict, tmp_scene: dict[int, Path],
             stress_name = voices["characters"][character]["stress"]
 
         try:
-            channels, width, rate, nframes, pcm = wav_info(AUDIO_DIR / f"scene_{idx}.wav")
+            channels, width, rate, nframes, pcm = wav_info(tmp_scene[idx])
         except (wave.Error, EOFError) as exc:
             die(f"scene {idx}: рушій повернув не-WAV: {exc}")
         if channels != 1:
@@ -488,7 +482,7 @@ def collect_records(lines: list[str], voices: dict, tmp_scene: dict[int, Path],
     return records
 
 
-def write_full_dialogue(count: int, sample_rate: int) -> None:
+def write_full_dialogue(count: int, sample_rate: int, tmp_scene: dict[int, Path]) -> None:
     """full_dialogue.wav — точна конкатенація PCM-фреймів, без пауз (04 клеїть сцени впритул)."""
     tmp_full = AUDIO_DIR / ".full_dialogue.wav.tmp"
     with wave.open(str(tmp_full), "wb") as out:
@@ -496,7 +490,7 @@ def write_full_dialogue(count: int, sample_rate: int) -> None:
         out.setsampwidth(2)
         out.setframerate(sample_rate)
         for idx in range(count):
-            wav_path = AUDIO_DIR / f"scene_{idx}.wav"
+            wav_path = tmp_scene[idx]
             if not wav_path.exists():
                 die(f"scene {idx}: файл не існує: {wav_path}")
             with wave.open(str(wav_path), "rb") as wf:
@@ -532,7 +526,7 @@ def main() -> None:
             extra = synth_ukrainian(lines, voices, tmp_scene)
 
         records = collect_records(lines, voices, tmp_scene, extra)
-        write_full_dialogue(count, voices["sample_rate"])
+        write_full_dialogue(count, voices["sample_rate"], tmp_scene)
 
         try:
             tmp_scenes.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -544,11 +538,9 @@ def main() -> None:
         # тобто scenes.json i full_dialogue.wav лишалися ЗАСТАРIЛИМИ пiсля кожного прогону
         # (verify_audio потiм чеснo падав на sha256/list, а 02-04 читали старi данi).
         pairs = [(tmp_scenes, SCENES_JSON), (tmp_full, FULL_DIALOGUE)]
-        if voices["engine"] != "holos":
-            # ukrainian-tts пише сцени у tmp; holos — одразу у final paths, їх не перемалюємо.
-            pairs += [(tmp_scene[idx], AUDIO_DIR / f"scene_{idx}.wav") for idx in range(count)]
+        pairs += [(tmp_scene[idx], AUDIO_DIR / f"scene_{idx}.wav") for idx in range(count)]
         try:
-            publish_ukrainian_tts(pairs)   # tmp -> target з вiдкатом
+            publish_atomic(pairs)   # tmp -> target з вiдкатом
         except OSError as exc:
             die(f"публiкацiя не вдалася ({exc}); старi файли вiдновлено, scenes.json не змiнено")
 

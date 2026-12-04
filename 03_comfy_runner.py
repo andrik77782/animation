@@ -15,14 +15,15 @@
 """
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
+import artifacts  # noqa: E402  — sidecar-метадані свіжості (tools/artifacts.py)
 import media  # noqa: E402  — єдине джерело формули кадрів, ffprobe і preflight VRAM
 from comfy import (die, substitute, upload_file, gate_validate, comfy_up, load_graph,  # noqa: E402
                    run_workflow)
@@ -38,10 +39,7 @@ AUDIO_GRAPH = WORKFLOWS_DIR / "audio_workflow_api.json"
 
 COMFYUI = media.COMFYUI_URL
 FPS = 24
-MUSIC_PROMPT = (
-    "cheerful playful children's background music, ukulele, acoustic guitar, "
-    "soft claps, bright and light, storybook tone"
-)
+MUSIC_PROMPT = media.MUSIC_PROMPT  # єдине джерело правди — tools/media.py (контракт 03 -> 04)
 
 
 def preflight_vram(min_free_gib: float = media.MIN_FREE_GIB) -> None:
@@ -130,15 +128,39 @@ def main():
             continue
         idx = s["id"]
         out = VIDEOS_DIR / f"scene_{idx}.mp4"
-        if out.exists() and not force:
-            print(f"[{idx+1}] {out.name} вже існує. Пропуск.")
-            continue
         keyframe = IMAGES_DIR / f"scene_{idx}.png"
         if not keyframe.exists():
             die(f"missing keyframe {keyframe} — спочатку 02_generate_images.py")
         voice = AUDIO_DIR / f"scene_{idx}.wav"
         if not voice.exists():
             die(f"missing voice {voice} — спочатку 01_generate_voice.py")
+        if not s.get("sha256"):
+            die(f"scene_{idx}: scenes.json без sha256 — перегенеруй 01")
+        try:
+            audio_sha = media.pcm_sha256(voice)
+        except Exception as exc:
+            die(f"scene_{idx}: не вдалося прочитати {voice} як WAV ({exc}) — перегенеруй 01")
+        if audio_sha != s["sha256"]:
+            die(f"scene_{idx}: audio/scene_{idx}.wav не відповідає scenes.json — перегенеруй 01")
+        prompt = motions.get(idx) or s["text"]
+        frames = media.ltx_frames(s["duration"])
+        inputs = {
+            "kind": "video_i2v",
+            "scene": idx,
+            "keyframe_sha256": artifacts.sha256_file(keyframe),
+            "audio_sha256": s["sha256"],
+            "audio_duration": round(float(s["duration"]), 3),
+            "text_sha256": hashlib.sha256(s["text"].encode("utf-8")).hexdigest(),
+            "motion_prompt": prompt,
+            "frames": frames,
+            "fps": FPS,
+            "graph_sha256": artifacts.sha256_file(VIDEO_GRAPH),
+        }
+        if out.exists() and not force:
+            if artifacts.is_fresh(out, inputs):
+                print(f"[{idx+1}] {out.name} вже існує. Пропуск (входи не змінилися).")
+                continue
+            print(f"[{idx+1}] {out.name} — [stale] входи змінилися, перегенеровую")
         uploaded_img = upload_file(keyframe)
         uploaded_aud = upload_file(voice)
         print(f"  [IMG] {keyframe.name} -> {uploaded_img}")
@@ -146,23 +168,34 @@ def main():
         mapping = {
             "IMAGE": uploaded_img,
             "AUDIO": uploaded_aud,
-            "PROMPT": motions.get(idx) or s["text"],
+            "PROMPT": prompt,
             "DURATION": round(s["duration"], 3),
-            "FRAMES": str(media.ltx_frames(s["duration"])),  # ComfyMathExpression приймає STRING, не int
+            "FRAMES": str(frames),  # ComfyMathExpression приймає STRING, не int
             "SCENE": idx,
         }
         print(f"  [SEND] scene_{idx}: frames={mapping['FRAMES']}  prompt={mapping['PROMPT']}")
-        files = run_workflow(substitute(load_graph(VIDEO_GRAPH), mapping), VIDEOS_DIR, f"scene_{idx}")
+        files = run_workflow(substitute(load_graph(VIDEO_GRAPH), mapping), VIDEOS_DIR, f"scene_{idx}",
+                             exts=(".mp4", ".webm", ".mov"))
         vids = [f for f in files if f.suffix.lower() in (".mp4", ".webm", ".mov")]
         if not vids:
             die(f"scene_{idx}: ComfyUI не повернув відео")
-        shutil.move(str(vids[0]), out)
         # Детермінований захист контракту lip-sync: відео не може бути коротшим за аудіо.
-        vd = media.probe_duration(out)
+        # Перевіряємо ДО публікації: старий опублікований out лишається цілим,
+        # якщо свіжозгенерований файл контракту не витримав.
+        vd = media.probe_duration(vids[0])
         ad = media.probe_duration(voice)
         if vd + 1.0 / FPS < ad:
+            vids[0].unlink(missing_ok=True)
             die(f"scene_{idx}: відео {vd:.3f}s коротше за аудіо {ad:.3f}s — кадри з'їдено, перевірте media.ltx_frames")
+        os.replace(str(vids[0]), out)
+        for extra in files:
+            if extra != vids[0]:
+                try:
+                    extra.unlink()
+                except OSError:
+                    pass
         print(f"  -> {out.name} ({vd:.3f}s, audio {ad:.3f}s)")
+        artifacts.write_meta(out, inputs)
 
     # ---------------- АУДІО (YuE2 фон) ----------------
     print(f"\n[AUDIO] {AUDIO_GRAPH.name} -> {AUDIO_DIR.name}/background.wav")
@@ -179,41 +212,73 @@ def main():
         print(f"  [preflight] RAM вiльно {rfree:.1f}/{rtot:.1f} GiB — OK")
         total_dur = round(sum(media.ltx_frames(s["duration"]) / FPS for s in scenes), 3)
         print(f"Total series duration: {total_dur}s")
+        bg_inputs = {"kind": "background_music", "graph_sha256": artifacts.sha256_file(AUDIO_GRAPH),
+                     "prompt": MUSIC_PROMPT, "seed": media.MUSIC_SEED, "duration": total_dur}
+        regen = True
         if background.exists() and not force:
-            print(f"  [skip] {background.name} — iснує")
-        else:
-            print(f"  [SEND] background: duration={total_dur}s  seed=42  prompt={MUSIC_PROMPT}")
+            if artifacts.is_fresh(background, bg_inputs):
+                print(f"  [skip] {background.name} — iснує, входи не змінилися")
+                regen = False
+            else:
+                # Shortcut ЛИШЕ для старого формату (без "inputs"): порiвнюємо всi поля,
+                # якi тодi писалися. Новий-але-застарiлий meta сюди НЕ потрапляє.
+                meta = artifacts.read_meta(background) or {}
+                if ("inputs" not in meta
+                        and meta.get("graph_sha256") == bg_inputs["graph_sha256"]
+                        and meta.get("prompt") == MUSIC_PROMPT
+                        and meta.get("seed") == media.MUSIC_SEED
+                        and abs(float(meta.get("duration", 0)) - total_dur) <= 0.01):
+                    artifacts.write_meta(background, bg_inputs)
+                    print(f"  [skip] {background.name} — legacy-метаданi збiглися, YuE2 не перезапускаємо")
+                    regen = False
+                else:
+                    print(f"  [stale] {background.name} — входи змінилися, перегенеровую")
+        if regen:
+            print(f"  [SEND] background: duration={total_dur}s  seed={media.MUSIC_SEED}  prompt={MUSIC_PROMPT}")
             graph = substitute(load_graph(AUDIO_GRAPH), {
                 "PROMPT": MUSIC_PROMPT,
                 "DURATION": total_dur,
-                "SEED": 42,
+                "SEED": media.MUSIC_SEED,
                 "PREFIX": "background",
             })
-            files = run_workflow(graph, AUDIO_DIR, "audio")
+            files = run_workflow(graph, AUDIO_DIR, "audio", exts=(".wav", ".flac"))
             wavs = [f for f in files if f.suffix.lower() in (".wav", ".flac")]
             if not wavs:
                 die("YuE2 workflow не повернув audio (.wav/.flac)")
             src = wavs[0]
-            if src.suffix.lower() == ".wav":
-                shutil.copy2(src, background)
-            else:
-                # YuE2 відає flac; 04 очікує саме background.wav. Транскодуємо, а не перейменовуємо:
-                # назва не повинна брехати, навіть якщо ffmpeg читає файл за вмістом.
-                subprocess.run([media.FFMPEG, "-y", "-i", str(src), str(background)],
-                               capture_output=True, text=True, check=True)
+            for extra in files:
+                if extra != src:
+                    try:
+                        extra.unlink()
+                    except OSError:
+                        pass
+            tmp_bg = AUDIO_DIR / ".background.tmp.wav"
+            if tmp_bg.exists():
+                tmp_bg.unlink()
+            # tmp готуємо всередині try: будь-який збій (немає ffmpeg, flac зламався,
+            # copy2 впав) прибирає недобудований tmp і дає зрозумілу помилку.
+            try:
+                if src.suffix.lower() == ".wav":
+                    shutil.copy2(src, tmp_bg)
+                else:
+                    # YuE2 вiддає flac; 04 очiкує саме background.wav. Транскодуємо в tmp, публiкуємо пiсля успiху.
+                    r = subprocess.run([media.FFMPEG, "-y", "-i", str(src), str(tmp_bg)],
+                                       capture_output=True, text=True)
+                    if r.returncode != 0:
+                        print(r.stderr[-1500:])
+                        raise RuntimeError("ffmpeg не змiг транскодувати background у WAV")
+            except (OSError, RuntimeError) as exc:
+                tmp_bg.unlink(missing_ok=True)
+                die(f"не вдалося пiдготувати background.wav: {exc}")
+            os.replace(str(tmp_bg), background)
+            try:
+                src.unlink()
+            except OSError:
+                pass
             print(f"  -> background.wav <- {src.name}")
             # Метадані свіжості: 04 відмовиться міксувати фон, згенерований іншим графом/іншої довжини.
-            meta = {
-                "graph": AUDIO_GRAPH.name,
-                "graph_sha256": hashlib.sha256(AUDIO_GRAPH.read_bytes()).hexdigest(),
-                "prompt": MUSIC_PROMPT,
-                "seed": 42,
-                "duration": total_dur,
-                "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-            }
-            (AUDIO_DIR / "background.meta.json").write_text(
-                json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-            print(f"  -> background.meta.json (graph_sha256={meta['graph_sha256'][:12]}..., dur={total_dur})")
+            artifacts.write_meta(background, bg_inputs)
+            print(f"  -> background.meta.json (graph_sha256={bg_inputs['graph_sha256'][:12]}..., dur={total_dur})")
 
     if only is None or only == "video":
         checked = [s for s in scenes if only_scene is None or s["id"] == only_scene]

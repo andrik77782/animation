@@ -13,6 +13,7 @@ tools/. Ризик на майбутнє: якщо в середовищі з'я
 зараз find_spec("comfy") -> None (перевірено техлідом).
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -30,7 +31,7 @@ import media  # noqa: E402  — COMFYUI_URL + спільні вимірюван�
 
 ROOT = Path(__file__).resolve().parent.parent
 VALIDATOR = ROOT / "tools" / "validate_workflow.py"
-MEDIA_EXTS = (".mp4", ".webm", ".mov", ".wav", ".mp3", ".flac")
+MEDIA_EXTS = (".mp4", ".webm", ".mov", ".wav", ".mp3", ".flac", ".png", ".jpg", ".jpeg", ".webp")
 
 COMFYUI = media.COMFYUI_URL
 
@@ -102,8 +103,17 @@ def download_output(fname: str, subfolder: str, ftype: str, output_dir: Path, pr
         {"filename": fname, "subfolder": subfolder, "type": ftype})
     target = output_dir / f"{prefix}_{fname}"
     target.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url, timeout=300) as resp, open(target, "wb") as fo:
-        shutil.copyfileobj(resp, fo)
+    part = target.with_name(target.name + ".part")
+    try:
+        with urllib.request.urlopen(url, timeout=300) as resp, open(part, "wb") as fo:
+            shutil.copyfileobj(resp, fo)
+        os.replace(part, target)
+    except BaseException:
+        try:
+            part.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
     print(f"  [OK] saved {target}")
     return target
 
@@ -139,7 +149,8 @@ def interrupt(pid) -> None:
         print(f"  [interrupt] не вдалося для {pid}: {e}")
 
 
-def run_workflow(wf: dict, output_dir: Path, prefix: str, wait_timeout: int = 5400) -> list:
+def run_workflow(wf: dict, output_dir: Path, prefix: str, wait_timeout: int = 5400,
+                 exts: tuple = MEDIA_EXTS) -> list:
     """Посилає workflow на ComfyUI, чекає, завантажує медіа. Без тихих стабів.
 
     Мережеві збої /history: одиночні повторюємо (poll 3 c), фатально після
@@ -186,7 +197,7 @@ def run_workflow(wf: dict, output_dir: Path, prefix: str, wait_timeout: int = 54
                     for key in ("images", "gifs", "audio"):
                         for item in node.get(key, []):
                             name = item.get("filename") or ""
-                            if name and name.lower().endswith(MEDIA_EXTS):
+                            if name and name.lower().endswith(exts):
                                 pairs.append((node_id, item))
                 ordered = order_candidates(pairs)
                 if len(ordered) > 1:

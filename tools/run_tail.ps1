@@ -18,6 +18,7 @@ $ErrorActionPreference = 'Continue'
 $Root     = Split-Path -Parent $PSScriptRoot
 $Python   = Join-Path $Root '.venv\Scripts\python.exe'
 $Comfy    = 'http://127.0.0.1:8188'
+$Ffprobe  = if ($env:FFPROBE_PATH) { $env:FFPROBE_PATH } else { 'ffprobe' }
 $LlamaBat = if ($env:LLAMA_BAT) { $env:LLAMA_BAT } else { 'C:\llama-cpp\llama.bat' }
 $LogDir   = Join-Path $Root 'logs'
 $stamp    = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
@@ -82,12 +83,16 @@ function Run-Step {
     return ($code -eq 0)
 }
 function FfprobeDur($path) {
-    $d = (& ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $path 2>$null)
+    $d = (& $Ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $path 2>$null)
     if ($d) { return [double]($d -join '').Trim() }
     return $null
 }
-# mentor budgets: frames 89/65/81/89/89 over 24 fps
-$Expect = @( @{n=0; s=3.708}, @{n=1; s=2.708}, @{n=2; s=3.375}, @{n=3; s=3.708}, @{n=4; s=3.708} )
+# 8k+1 frame budget (AGENTS.md section 2) - same formula as tools/media.py ltx_frames();
+# expectations are computed from scenes.json in the final gate, nothing is hardcoded.
+function LtxFrames([double]$duration, [int]$fps = 24) {
+    $raw = [math]::Ceiling(($duration + 0.5) * $fps)
+    return [int]((([math]::Floor(($raw - 1 + 7) / 8)) * 8) + 1)
+}
 $LlamaStopped = $false
 $TailFailed = $false
 $started = Get-Date
@@ -131,6 +136,28 @@ try {
     }
     if ((-not $TailFailed) -and (-not $Scene3Keyframe)) {
         Log '=== FINAL GATE: lipsync durations vs 8k+1 budgets (+-0.05 each, sum +-0.15) ==='
+        $Expect = @()
+        $ExpectedSum = 0.0
+        $scenesPath = Join-Path $Root 'scenes.json'
+        $scenes = $null
+        if (Test-Path $scenesPath) {
+            try { $scenes = Get-Content -Raw -Encoding UTF8 $scenesPath | ConvertFrom-Json } catch { Log ('FINAL GATE: ' + $scenesPath + ' did not parse - ' + $_) }
+        } else {
+            Log ('FINAL GATE: ' + $scenesPath + ' not found - expectations cannot be computed')
+        }
+        if ($scenes) {
+            foreach ($s in $scenes) {
+                $frames = LtxFrames ([double]$s.duration) 24
+                $Expect += @{ n = [int]$s.id; s = [math]::Round($frames / 24.0, 3) }
+            }
+        }
+        if ($Expect.Count -eq 0) {
+            Log 'FINAL GATE: scenes.json gave no scenes - nothing to check against'
+            $TailFailed = $true
+        } else {
+            $ExpectedSum = [math]::Round((($Expect | ForEach-Object { $_.s }) | Measure-Object -Sum).Sum, 3)
+            Log ('FINAL GATE: expectations from ' + (Split-Path -Leaf $scenesPath) + ' - ' + $Expect.Count + ' scenes, sum ' + ('{0:N3}' -f $ExpectedSum) + ' s')
+        }
         $sum = 0.0
         foreach ($e in $Expect) {
             $f = Join-Path $Root ('videos\scene_' + $e.n + '_lipsync.mp4')
@@ -143,9 +170,9 @@ try {
             Log ('scene_' + $e.n + ': ffprobe ' + ('{0:N3}' -f $d) + ' s vs expected ' + ('{0:N3}' -f $e.s) + ' (delta ' + ('{0:N3}' -f $delta) + ') -> ' + $ok)
             if ($ok -ne 'OK') { $TailFailed = $true }
         }
-        $dsum = [math]::Abs($sum - 17.208)
+        $dsum = [math]::Abs($sum - $ExpectedSum)
         $oks = 'OK'; if ($dsum -gt 0.150) { $oks = 'BAD' }
-        Log ('SUM: ' + ('{0:N3}' -f $sum) + ' s vs expected 17.208 (delta ' + ('{0:N3}' -f $dsum) + ') -> ' + $oks)
+        Log ('SUM: ' + ('{0:N3}' -f $sum) + ' s vs expected ' + ('{0:N3}' -f $ExpectedSum) + ' (delta ' + ('{0:N3}' -f $dsum) + ') -> ' + $oks)
         if ($dsum -gt 0.150) { $TailFailed = $true }
         $mp4 = Join-Path $Root 'output\cartoon.mp4'
         if (Test-Path $mp4) { Log ('cartoon.mp4 present: ' + (Get-Item $mp4).Length + ' bytes, ' + ('{0:N3}' -f (FfprobeDur $mp4)) + ' s') }

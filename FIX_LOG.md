@@ -249,3 +249,55 @@
 2. **Повний реальний прогін** `python run_pipeline.py --force` з живим ComfyUI — головний гейт DoD; усі green-статуси в таблиці — статичні (plan/compileall/тести), живого прогону я не робив.
 3. **Git LFS:** репо ~33 MiB loose (`git count-objects -vH`: count 149, size 32.83 MiB). `git lfs migrate` переписує історію → тільки людина. Кандидати за типами: `*.mp4` (videos/), `*.wav` (audio/, voice_refs/ — приватні), `*.png` (images/, characters/, logs/backup_*/).
 4. **Відкрите питання: обірваний рядок `PROJECT_GOAL.md`** («…Якщо треба щось завантажити - вантаж») — який був задуманий кінець? Діф кроку 3b у `escalations/doc-sync.md` затверджено — внести в `PROJECT_GOAL.md` після відповіді; канон для агентів — `AGENTS.md` (§4 лишається тільки в ньому), `.clinerules/*` — дзеркало спільних правил пайплайну, правку 3b внести в обидва.
+
+
+---
+
+# R. Рев'ю третьої особи (2026-12-03)
+
+## R1. Приватність голосу — індекс очищено; історія — лише людина
+
+- Підтверджено: `voice_refs/my_voice.wav`/`.m4a` є в історії (початковий коміт `47de9f2`); у поточному індексі їх немає ще з `dac405a`.
+- `git rm --cached -r audio videos output` — 20 файлів з клонованим голосом прибрано з індексу (на диску лишилися). `.gitignore` уже покриває `audio/`, `videos/`, `output/`.
+- Додано `tools/purge_git_history.ps1`: dry-run за замовчуванням, `-Yes` для реального запуску; вимагає чисте дерево, `git-filter-repo`, робить force-push усіх гілок і тегів.
+- **НЕ виконано (потрібна людина):** (1) перевести `github.com/andrik77782/animation` у private; (2) `python -m pip install git-filter-repo` і запустити purge + force-push. `gh` CLI на машині відсутній, тому з агента це неможливо. Уже зроблені копії історії це не відкличе.
+- `voice_refs/my_voice.json` (ім'я `recorded_by`) лишається в індексі — це атестація згоди, не аудіо; рішення людини.
+
+
+## R2. Атомарність 01 + спільний клієнт і свіжість 02
+
+- `01_generate_voice.py`: holos тепер пише всі 5 сцен у `audio/.scene_N.wav.tmp`, а `publish_atomic` (колишній `publish_ukrainian_tts`) публікує їх разом із `scenes.json`/`full_dialogue.wav` лише після успіху ВСІХ сцен; `publish_holos` видалено. Прибрано DEBUG-друк.
+- `02_generate_images.py`: власний ComfyUI-клієнт замінено на спільний `tools/comfy.py::run_workflow` (retry на `/history`, `/interrupt` на таймауті/Ctrl-C, атомарне завантаження через `.part` + `os.replace`). `diag_no_ref()` — лише за `--diag`.
+- Свіжість: `sheet_inputs`/`keyframe_inputs` + `artifacts.is_fresh`; без `--force` файл перегенеровується, якщо змінилися промпт/граф/seed/референси, а не просто «файл існує».
+- `tools/comfy.py`: `MEDIA_EXTS` тепер включає зображення; `run_workflow(..., exts=...)` — фільтр, щоб кроки не качали зайві прев'ю.
+- Тести: `tests/test_publish_atomic.py` (tmp→target з відкатом), AST-тест на кількість аргументів `write_full_dialogue`.
+
+## R3. Свіжість і атомарність 03/03b/04 + run_tail без хардкоду
+
+- `03_comfy_runner.py`: перед skip звіряє `media.pcm_sha256(audio)` зі `scenes.json.sha256` (застаріле аудіо = людська помилка, не тихий рендер); `inputs` для відео (keyframe/audio/text/motion/frames/graph) + sidecar; публікація через `os.replace`; фон — `bg_inputs` + одноразова legacy-міграція старого `background.meta.json`.
+- `03b_lipsync.py`: ті самі sha-гейти, ffmpeg пише в `scene_N_lipsync.tmp.mp4`, публікація `os.replace` лише після успіху, sidecar.
+- `04_assemble.py`: перед збіркою перевіряє sha голосу, наявність джерельного відео і свіжість кожного lipsync-sidecar; фінальна збірка в `output/.cartoon.tmp.mp4` → `os.replace`; `background` звіряється через `artifacts.read_meta`.
+- `tools/run_tail.ps1`: прибрано `$Expect` і суму `17.208`; очікування рахуються з `scenes.json` функцією `LtxFrames` (та сама формула `8k+1`); `$Ffprobe` з `FFPROBE_PATH`.
+- `tools/media.py`: `pcm_sha256` (той самий хеш PCM, що пише 01).
+
+## R4. Виправлення за аудитом @reviewer
+
+- BLOCKER: character sheets не писали sidecar → `generate_and_record` (єдина точка «згенерувати + записати meta») для аркушів і keyframes.
+- Legacy-shortcut фону звужено: лише коли в meta НЕМАЄ `inputs`, і звіряються graph/prompt/seed/duration.
+- `background.wav` публікується атомарно через `audio/.background.tmp.wav`; `src` прибирається; помилка ffmpeg = `die`, не трейсбек.
+- Контракт «відео не коротше за аудіо» перевіряється ДО `os.replace` — старий валідний `scene_N.mp4` не втрачається.
+- `refs` у зліпку keyframe — впорядкований список (перестановка героїв у `promts.txt` = stale).
+- Аплоад аркушів лінивий: свіжий keyframe не робить upload, `--only-stage sheets` не аплоадить нічого.
+- `arg_value` для `--refs`/`--only-stage` (прапорець без значення = `die`, не `IndexError`).
+- `tools/purge_git_history.ps1`: guard ігнорує untracked, dry-run `exit 2`, попередження про remote-only гілки.
+
+## R5. Останні мінорні правки
+
+- `tools/media.py`: `MUSIC_PROMPT`/`MUSIC_SEED` — спільний контракт фону для 03 і 04.
+- `04_assemble.py`: `background_problem()` перевіряє graph/duration/prompt/seed і не падає на `duration: null`; `tests/test_background_gate.py`.
+- `tools/artifacts.py`: `write_meta` не лишає `.tmp` при збої `os.replace`.
+- `02_generate_images.py`: прибирає сирітські завантаження, якщо воркфлоу не дав картинки; montage більше не аплоадить окремі аркуші даремно.
+
+## Важливо для першого прогону після оновлення
+
+На диску ще немає sidecar'ів для `characters/`, `images/`, `videos/`, `output/`, тому **перший звичайний прогін без `--force` буде повним** (усі аркуші/keyframes/відео перегенеруються, `04` вимагатиме `03b_lipsync.py --force`). Починаючи з другого прогону skip за зліпком входів працює як задумано.

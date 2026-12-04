@@ -53,7 +53,21 @@ def probe_duration(path) -> float:
         raise RuntimeError(f"probe_duration: не вдалося зняти тривалість {p}: {(r.stderr or '').strip()[:300]}")
 
 
+def pcm_sha256(path) -> str:
+    """SHA256 PCM-даних WAV — той самий хеш, що 01 пише у scenes.json."""
+    import hashlib
+    import wave
+
+    with wave.open(str(path), "rb") as wf:
+        return hashlib.sha256(wf.readframes(wf.getnframes())).hexdigest()
+
+
 MIN_FREE_GIB = 13.5  # Krea2 int8 (12.6 GB) + VAE + активації; нижче цього порогу будь-який граф падає з OOM
+
+# YuE2 background music contract: 03 генерує, 04 звіряє (той самий prompt/seed).
+MUSIC_PROMPT = ("cheerful playful children's background music, ukulele, acoustic guitar, "
+                "soft claps, bright and light, storybook tone")
+MUSIC_SEED = 42
 
 
 def vram_free_gib(comfy_base: str, try_free_first: bool = True) -> tuple:

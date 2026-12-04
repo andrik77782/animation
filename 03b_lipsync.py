@@ -13,12 +13,14 @@
 (apad/tpad). Без заглушок: відсутні входи = помилка.
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
+import artifacts  # noqa: E402  — sidecar-метадані свіжості (tools/artifacts.py)
 import media  # noqa: E402  - FFMPEG/FFPROBE/FPS з спильного модуля
 from comfy import die  # noqa: E402  — спільний клієнт ComfyUI
 
@@ -51,14 +53,31 @@ def main():
         vin = VIDEOS_DIR / f"scene_{sid}.mp4"
         ain = AUDIO_DIR / f"scene_{sid}.wav"
         out = VIDEOS_DIR / f"scene_{sid}_lipsync.mp4"
-        if out.exists() and not force:
-            print(f"[skip] {out.name} — існує")
-            done += 1
-            continue
         if not vin.exists():
             die(f"missing {vin} — спочатку 03_comfy_runner.py")
         if not ain.exists():
             die(f"missing {ain} — спочатку 01_generate_voice.py")
+        if not s.get("sha256"):
+            die(f"scene_{sid}: scenes.json без sha256 — перегенеруй 01")
+        try:
+            audio_sha = media.pcm_sha256(ain)
+        except Exception as exc:
+            die(f"scene_{sid}: не вдалося прочитати {ain} як WAV ({exc}) — перегенеруй 01")
+        if audio_sha != s["sha256"]:
+            die(f"scene_{sid}: audio не відповідає scenes.json — перегенеруй 01")
+        inputs = {
+            "kind": "lipsync",
+            "video_sha256": artifacts.sha256_file(vin),
+            "audio_sha256": s["sha256"],
+            "audio_duration": round(float(s["duration"]), 3),
+            "fps": FPS,
+        }
+        if out.exists() and not force:
+            if artifacts.is_fresh(out, inputs):
+                print(f"[skip] {out.name} — існує, входи не змінилися")
+                done += 1
+                continue
+            print(f"[stale] {out.name} — входи змінилися, перегенеровую")
 
         vd, ad = dur(vin), dur(ain)
         # відео LTX довший за аудіо (8k+1) -> добиваємо аудіо тишею до довжини відео
@@ -70,6 +89,11 @@ def main():
         else:
             vmap = "0:v:0"
 
+        # Атомарний вихід: ffmpeg пише у tmp і лише потім публікується через os.replace —
+        # старий out лишається цілим, якщо ffmpeg впав.
+        tmp_out = out.with_name(out.stem + ".tmp" + out.suffix)
+        if tmp_out.exists():
+            tmp_out.unlink()
         cmd = [
             FFMPEG, "-y", "-i", str(vin), "-i", str(ain),
             "-filter_complex", filt,
@@ -78,15 +102,18 @@ def main():
             "-pix_fmt", "yuv420p", "-r", str(FPS),
             "-c:a", "aac", "-b:a", "192k",
             "-shortest",
-            str(out),
+            str(tmp_out),
         ]
         print(f"[lipsync] scene_{sid}: {vin.name} ({vd:.2f}s) + {ain.name} ({ad:.2f}s)")
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             print(r.stderr[-1500:])
+            tmp_out.unlink(missing_ok=True)
             die(f"ffmpeg failed for scene_{sid}")
-        if not out.exists():
+        if not tmp_out.exists():
             die(f"ffmpeg produced no output for scene_{sid}")
+        os.replace(str(tmp_out), out)
+        artifacts.write_meta(out, inputs)
         print(f"  -> {out.name}")
         done += 1
 

@@ -20,15 +20,20 @@
   (і n_refs == 0 теж — діагностичний контроль diag_no_ref без рефів).
   АВАРІЙНИЙ ШЛЯХ (--refs montage): квадратний PIL-монтаж в один слот.
 
+Свіжість: кожен аркуш і keyframe має sidecar <stem>.meta.json (tools/artifacts.py);
+без --force файл перегенеровується, якщо зліпок входів не збігся, а не тоді, коли
+його просто немає.
+
+--diag — окремий діагностичний прогін (diag_no_ref); у звичайному прогоні він не
+викликається.
+
 Без заглушок: ComfyUI має бути онлайн, інакше — помилка.
 """
 import json
 import math
+import os
 import re
-import shutil
 import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import requests
@@ -36,8 +41,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
+import artifacts  # noqa: E402  — sidecar-метаданi свiжостi
 import media  # noqa: E402  — спільний preflight VRAM
-from comfy import die, substitute, upload_file, gate_validate  # noqa: E402  — спільний клієнт ComfyUI
+from comfy import die, substitute, upload_file, gate_validate, run_workflow  # noqa: E402  — спільний клієнт ComfyUI
 
 IMAGES_DIR = ROOT / "images"
 CHARACTERS_DIR = ROOT / "characters"
@@ -174,37 +180,32 @@ def diag_no_ref():
 
 
 def run_graph(graph: dict, expect: str):
-    r = requests.post(f"{COMFYUI}/prompt", json={"prompt": graph}, timeout=30)
-    r.raise_for_status()
-    pid = r.json()["prompt_id"]
-    print(f"  ComfyUI prompt_id: {pid}")
-    deadline = time.time() + 3600
-    while time.time() < deadline:
-        h = requests.get(f"{COMFYUI}/history/{pid}", timeout=10).json()
-        if pid in h:
-            entry = h[pid]
-            status = entry.get("status", {})
-            if not status.get("completed") and "messages" in status:
-                for m in status["messages"]:
-                    if m and m[0] == "execution_error":
-                        raise RuntimeError(f"ComfyUI error: {m[1].get('exception_message', m)}")
-            if not status.get("completed"):
-                time.sleep(2)
-                continue
-            for node in entry.get("outputs", {}).values():
-                for item in node.get("images", []):
-                    if item["filename"].lower().endswith(IMAGE_EXTS):
-                        url = (
-                            f"{COMFYUI}/view?filename={item['filename']}"
-                            f"&subfolder={item.get('subfolder','')}&type={item.get('type','output')}"
-                        )
-                        with urllib.request.urlopen(url, timeout=300) as resp, open(expect, "wb") as fo:
-                            shutil.copyfileobj(resp, fo)
-                        print(f"  -> {Path(expect).name}")
-                        return
-            raise RuntimeError("Workflow finished but no image output found.")
-        time.sleep(2)
-    raise TimeoutError(f"ComfyUI task {pid} timed out")
+    out = Path(expect)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    files = run_workflow(graph, out.parent, out.stem, exts=IMAGE_EXTS)
+    images = [f for f in files if f.suffix.lower() in IMAGE_EXTS]
+    if not images:
+        # нічого не знайшли -> зайві файли з ComfyUI не повинні залишатися сиротами
+        for f in files:
+            try:
+                f.unlink()
+            except OSError:
+                pass
+        raise RuntimeError("Workflow finished but no image output found.")
+    for extra in files:
+        if extra != images[0]:
+            try:
+                extra.unlink()
+            except OSError:
+                pass
+    os.replace(str(images[0]), out)
+    print(f"  -> {out.name}")
+
+
+def generate_and_record(graph: dict, out: Path, inputs: dict) -> None:
+    """Єдина точка: згенерувати файл і одразу записати sidecar свіжості."""
+    run_graph(graph, str(out))
+    artifacts.write_meta(out, inputs)
 
 
 def resolve_slots(hero_keys: list, heroes: dict, on_disk: set, scene_label: str):
@@ -270,21 +271,56 @@ def prune_refs(graph: dict, n_refs: int) -> dict:
     return graph
 
 
+def sheet_inputs(hero: str, desc: str, style: str) -> dict:
+    return {
+        "kind": "character_sheet",
+        "hero": hero,
+        "prompt": desc + style,
+        "graph_sha256": artifacts.sha256_file(SHEET_GRAPH),
+        "seed": 42,
+    }
+
+
+def keyframe_inputs(sid: int, slots: list, prompt_full: str, n_refs: int, mode: str) -> dict:
+    return {
+        "kind": "keyframe",
+        "scene": sid,
+        "prompt": prompt_full,
+        "graph_sha256": artifacts.sha256_file(KEYFRAME_GRAPH),
+        "seed": 42 + sid,
+        "mode": mode,
+        "n_refs": n_refs,
+        "refs": [{"hero": h, "sha256": artifacts.sha256_file(CHARACTERS_DIR / f"{h}.png")} for h in slots],
+        "ref_size_4": REF_SIZE_SLOT4 if n_refs == MAX_REFS else None,
+    }
+
+
+def ref_count(slots: list, mode: str) -> int:
+    return 1 if mode == "montage" and len(slots) > 1 else len(slots)
+
+
+def arg_value(argv: list, flag: str):
+    """Значення прапорця; прапорець без значення = помилка, а не IndexError."""
+    if flag not in argv:
+        return None
+    i = argv.index(flag)
+    if i + 1 >= len(argv):
+        die(f"{flag} потребує значення")
+    return argv[i + 1]
+
+
 def main():
     argv = sys.argv[1:]
     force = "--force" in argv
     plan = "--plan" in argv
-    mode = "multiref"
-    if "--refs" in argv:
-        mode = argv[argv.index("--refs") + 1]
+    diag = "--diag" in argv
+    mode = arg_value(argv, "--refs") or "multiref"
     if mode not in ("multiref", "montage"):
         die(f"--refs буває multiref|montage, а не {mode!r}")
 
-    only = None
-    if "--only-stage" in argv:
-        only = argv[argv.index("--only-stage") + 1]
-        if only not in ("sheets", "keyframes"):
-            die(f"--only-stage буває sheets|keyframes, а не {only!r}")
+    only = arg_value(argv, "--only-stage")
+    if only is not None and only not in ("sheets", "keyframes"):
+        die(f"--only-stage буває sheets|keyframes, а не {only!r}")
 
     if not SCENES_JSON.exists():
         die(f"{SCENES_JSON} not found. Run 01_generate_voice.py first.")
@@ -324,7 +360,8 @@ def main():
     IMAGES_DIR.mkdir(parents=True, exist_ok=True)
     CHARACTERS_DIR.mkdir(parents=True, exist_ok=True)
 
-    diag_no_ref()
+    if diag:
+        diag_no_ref()
 
     sheets = {}
     for hero in sorted(heroes):
@@ -334,42 +371,54 @@ def main():
         print(f"\n[02a] Character sheets ({len(heroes)})  refs-mode={mode}")
         for hero, desc in sorted(heroes.items()):
             out = sheets[hero]
+            inputs = sheet_inputs(hero, desc, style)
             if out.exists() and not force:
-                print(f"  [skip] {out.name} — існує (--force для перезапису)")
-                continue
+                if artifacts.is_fresh(out, inputs):
+                    print(f"  [skip] {out.name} — існує, входи не змінилися")
+                    continue
+                print(f"  [stale] {out.name} — входи змінилися, перегенеровую")
             print(f"  [sheet] {hero}  seed=42  prompt={desc + style}")
             graph = substitute(
                 json.load(open(SHEET_GRAPH, encoding="utf-8")),
                 {"PROMPT": desc + style, "SEED": 42, "PREFIX": "sheet"},
             )
-            run_graph(graph, str(out))
-
-    uploaded = {}
-    for hero, path in sheets.items():
-        if path.exists():
-            uploaded[hero] = upload_file(path)
+            generate_and_record(graph, out, inputs)
 
     if only in (None, "keyframes"):
         print(f"\n[02b] Keyframes ({len(scenes)})")
+        uploaded = {}
+        on_disk = {h for h, p in sheets.items() if p.exists()}
         for s in scenes:
             sid = s["id"]
             out = IMAGES_DIR / f"scene_{sid}.png"
-            if out.exists() and not force:
-                print(f"  [skip] {out.name} — існує")
-                continue
             entry = scene_prompts.get(f"scene_{sid}")
             if not entry:
                 die(f"promts.txt: немає запису [scene_{sid}]")
             hero_keys, prompt = entry
-            slots = resolve_slots(hero_keys, heroes, set(uploaded.keys()), f"scene_{sid}")
-            mapping, logline, n_refs = build_ref_plan(slots, uploaded, mode, f"scene_{sid}")
+            slots = resolve_slots(hero_keys, heroes, on_disk, f"scene_{sid}")
+            n_refs = ref_count(slots, mode)
+            prompt_full = FRAMING + expand_hero_tokens(prompt, heroes) + style
+            inputs = keyframe_inputs(sid, slots, prompt_full, n_refs, mode)
+            if out.exists() and not force:
+                if artifacts.is_fresh(out, inputs):
+                    print(f"  [skip] {out.name} — існує, входи не змінилися")
+                    continue
+                print(f"  [stale] {out.name} — входи змінилися, перегенеровую")
+            # montage з >1 героя сам вантажить composite — окремо аплоадити героїв не треба
+            if not (mode == "montage" and len(slots) > 1):
+                for h in slots:
+                    if h not in uploaded:
+                        uploaded[h] = upload_file(sheets[h])
+            mapping, logline, planned = build_ref_plan(slots, uploaded, mode, f"scene_{sid}")
+            if planned != n_refs:
+                die(f"scene_{sid}: build_ref_plan дав n_refs={planned}, ref_count дав {n_refs}")
             tail = f"  slot4={REF_SIZE_SLOT4}px" if n_refs == MAX_REFS else ""
             print(f"  [keyframe] scene_{sid}  {logline}{tail}")
-            mapping.update({"PROMPT": FRAMING + expand_hero_tokens(prompt, heroes) + style,
+            mapping.update({"PROMPT": prompt_full,
                             "REF_SIZE_4": REF_SIZE_SLOT4,
                             "SEED": 42 + sid, "PREFIX": "keyframe"})
             graph = prune_refs(json.load(open(KEYFRAME_GRAPH, encoding="utf-8")), n_refs)
-            run_graph(substitute(graph, mapping), str(out))
+            generate_and_record(substitute(graph, mapping), out, inputs)
 
     if only != "sheets":
         missing = [s["id"] for s in scenes if not (IMAGES_DIR / f"scene_{s['id']}.png").exists()]

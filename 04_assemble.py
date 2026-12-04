@@ -4,12 +4,14 @@
 """
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
+import artifacts  # noqa: E402  — sidecar-метадані свіжості (tools/artifacts.py)
 import media  # noqa: E402
 
 FPS = media.FPS
@@ -30,6 +32,29 @@ GRADE = "eq=contrast=1.03:saturation=1.06,vibrance=intensity=0.15,noise=alls=4:a
 
 FFMPEG = media.FFMPEG  # single source of truth (tools/media.py), same path as 03b
 FFPROBE = media.FFPROBE
+
+
+def background_problem(meta_inputs: dict, cur_sha: str, want_total: float):
+    """None = фон свіжий; інакше — людське повідомлення про проблему.
+
+    Чиста функцiя: лише зліпок входiв, хеш графа i бажана тривалiсть — без
+    файлової системи та мережi, тож її можна покрити тестами (tests/test_background_gate.py).
+    """
+    if meta_inputs.get("graph_sha256") != cur_sha:
+        return ("background.wav застарiлий — згенерований iншою версiєю "
+                f"{AUDIO_GRAPH.name}. Запусти 03_comfy_runner.py --force.")
+    try:
+        duration = float(meta_inputs.get("duration", 0))
+    except (TypeError, ValueError):
+        return "background.meta.json: duration не число — перегенеруй фон."
+    if abs(duration - want_total) > 0.01:
+        return (f"background.wav згенеровано на {duration} с, а формула дає {want_total} с. "
+                f"Запусти 03_comfy_runner.py --force.")
+    if "prompt" in meta_inputs and meta_inputs["prompt"] != media.MUSIC_PROMPT:
+        return "background.wav згенеровано з iншим музичним промптом — Run 03_comfy_runner.py --force."
+    if "seed" in meta_inputs and meta_inputs["seed"] != media.MUSIC_SEED:
+        return "background.wav згенеровано з iншим seed — Run 03_comfy_runner.py --force."
+    return None
 
 
 def main():
@@ -79,6 +104,31 @@ def main():
             sys.exit(1)
         voice_inputs.extend(["-i", str(vf)])
 
+    # Свіжість кожного lipsync-файла: зліпок входів пише 03b; тут звіряємо його з
+    # реальними вхідниками — «файл існує» більше не є підставою для збірки.
+    for s in scenes:
+        if not s.get("sha256"):
+            print(f"ERROR: scenes.json: scene_{s['id']} без sha256 — Run 01 first.")
+            sys.exit(1)
+        try:
+            audio_sha = media.pcm_sha256(ROOT / s["voice_file"])
+        except Exception as exc:
+            print(f"ERROR: scene_{s['id']}: не вдалося прочитати {s['voice_file']} як WAV ({exc}) — Run 01 first.")
+            sys.exit(1)
+        if audio_sha != s["sha256"]:
+            print(f"ERROR: {s['voice_file']} застаріле (sha256 не збігається зі scenes.json) — Run 01 first.")
+            sys.exit(1)
+        vin = VIDEO_DIR / f"scene_{s['id']}.mp4"
+        if not vin.exists():
+            print(f"ERROR: {vin} not found. Run 03 first.")
+            sys.exit(1)
+        expected = {"kind": "lipsync", "video_sha256": artifacts.sha256_file(vin),
+                    "audio_sha256": s["sha256"], "audio_duration": round(float(s["duration"]), 3),
+                    "fps": FPS}
+        if not artifacts.is_fresh(VIDEO_DIR / f"scene_{s['id']}{LIPSYNC_SUFFIX}", expected):
+            print(f"ERROR: scene_{s['id']}{LIPSYNC_SUFFIX} застарілий — Run 03b_lipsync.py --force.")
+            sys.exit(1)
+
     # Тривалості беремо з РЕАЛЬНИХ файлів через ffprobe, а не з копії формули:
     # якщо хтось змінить правило кадрів, 04 не обріже голос і таймлайн не поїде.
     scene_secs = [media.probe_duration(VIDEO_DIR / f"scene_{s['id']}{LIPSYNC_SUFFIX}") for s in scenes]
@@ -120,25 +170,29 @@ def main():
            f"[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[aout]")
 
     # ---- захист від застарілого фону (метафайл пише 03_comfy_runner.py) ----
-    meta_path = AUDIO_DIR / "background.meta.json"
-    if not meta_path.exists():
-        print(f"ERROR: {meta_path.name} not found — не можна підтвердити свіжість фону. "
-              f"Запусти 03_comfy_runner.py --force.")
+    meta = artifacts.read_meta(background)
+    if meta is None:
+        print(f"ERROR: {background.name} без метафайлу background.meta.json — не можна підтвердити "
+              f"свiжостi фону. Запусти 03_comfy_runner.py --force.")
         sys.exit(1)
-    meta = json.loads(meta_path.read_text(encoding="utf-8-sig"))
-    if AUDIO_GRAPH.exists():
-        cur_sha = hashlib.sha256(AUDIO_GRAPH.read_bytes()).hexdigest()
-        if meta.get("graph_sha256") != cur_sha:
-            print("ERROR: background.wav застарілий — згенерований іншою версією "
-                  f"{AUDIO_GRAPH.name}. Запусти 03_comfy_runner.py --force.")
-            sys.exit(1)
-    want_total = round(sum(want.values()), 3)  # детермiнована довжина серiї (не ffprobe)
-    if abs(float(meta.get("duration", 0)) - want_total) > 0.01:
-        print(f"ERROR: background.wav згенеровано на {meta.get('duration')} с, а формула дає "
-              f"— {want_total} с. Запусти 03_comfy_runner.py --force.")
+    meta_inputs = meta.get("inputs") if isinstance(meta.get("inputs"), dict) else meta
+    if not AUDIO_GRAPH.exists():
+        print(f"ERROR: {AUDIO_GRAPH.name} not found — неможливо пiдтвердити версiю фону.")
+        sys.exit(1)
+    cur_sha = hashlib.sha256(AUDIO_GRAPH.read_bytes()).hexdigest()
+    want_total = round(sum(media.ltx_frames(s["duration"]) / FPS for s in scenes), 3)  # детермiнована довжина серiї (не ffprobe)
+    problem = background_problem(meta_inputs, cur_sha, want_total)
+    if problem:
+        print(f"ERROR: {problem}")
+        sys.exit(1)
+    if meta.get("artifact_sha256") and meta["artifact_sha256"] != artifacts.sha256_file(background):
+        print(f"ERROR: {background.name} змінено після генерацiї — Run 03_comfy_runner.py --force.")
         sys.exit(1)
 
     print("Assembling final cartoon ...")
+    tmp_final = OUTPUT_DIR / ".cartoon.tmp.mp4"
+    if tmp_final.exists():
+        tmp_final.unlink()
     cmd = [
         FFMPEG, "-y", *all_inputs,
         "-filter_complex", fc,
@@ -146,13 +200,27 @@ def main():
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20",
         "-c:a", "aac", "-b:a", "192k",
         "-r", "24",
-        str(final_output)
+        str(tmp_final)
     ]
 
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
         print(f"FFmpeg error:\n{result.stderr[-2000:]}")
+        tmp_final.unlink(missing_ok=True)
         sys.exit(1)
+
+    os.replace(str(tmp_final), final_output)
+    final_inputs = {
+        "kind": "final_cartoon",
+        "lipsync": [artifacts.sha256_file(VIDEO_DIR / f"scene_{s['id']}{LIPSYNC_SUFFIX}") for s in scenes],
+        "voice": [s["sha256"] for s in scenes],
+        "background_sha256": artifacts.sha256_file(background),
+        "audio_graph_sha256": hashlib.sha256(AUDIO_GRAPH.read_bytes()).hexdigest(),
+        "fps": FPS,
+        "grade": GRADE,
+        "total_duration": total_dur,
+    }
+    artifacts.write_meta(final_output, final_inputs)
 
     print(f"\nDone! Final cartoon saved to: {final_output}")
 
