@@ -6,11 +6,12 @@
     python tools/inspect_nodes.py [NodeName ...]
 """
 import json
+import os
 import sys
 import urllib.parse
 import urllib.request
 
-COMFYUI = "http://127.0.0.1:8188"
+COMFYUI = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
 
 LOADER_NODES = [
     "CheckpointLoaderSimple", "LTXAVTextEncoderLoader", "CLIPLoader", "VAELoader",

@@ -52,7 +52,8 @@ def comfy_up() -> bool:
 
 
 def load_graph(path: Path) -> dict:
-    wf = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8-sig") as fh:
+        wf = json.load(fh)
     if isinstance(wf, dict) and "workflow" in wf and isinstance(wf["workflow"], dict):
         wf = wf["workflow"]
     return wf
@@ -175,7 +176,7 @@ def run_workflow(wf: dict, output_dir: Path, prefix: str, wait_timeout: int = 54
             try:
                 h = requests.get(f"{COMFYUI}/history/{pid}", timeout=10).json()
                 fails = 0
-            except requests.RequestException as e:
+            except (requests.RequestException, ValueError) as e:
                 fails += 1
                 print(f"  [network] /history не відповів ({fails}/{MAX_CONSECUTIVE_NETWORK_FAILURES}): {e}")
                 if fails >= MAX_CONSECUTIVE_NETWORK_FAILURES:
@@ -188,10 +189,11 @@ def run_workflow(wf: dict, output_dir: Path, prefix: str, wait_timeout: int = 54
             if pid in h:
                 entry = h[pid]
                 status = entry.get("status", {})
-                if not status.get("completed") and "messages" in status:
-                    for m in status["messages"]:
+                if status.get("status_str") == "error" or (not status.get("completed") and "messages" in status):
+                    for m in status.get("messages", []):
                         if m and m[0] == "execution_error":
                             raise RuntimeError(f"ComfyUI error: {m[1].get('exception_message', m)}")
+                    raise RuntimeError(f"ComfyUI error (status=error): {status.get('messages')}")
                 pairs = []
                 for node_id, node in entry.get("outputs", {}).items():
                     for key in ("images", "gifs", "audio"):

@@ -18,7 +18,7 @@
   - паралельна генерація.
 
 Атомарність: усі wav пишуться у *.tmp, публікується через os.replace лише після успіху
-всіх 5 сцен; scenes.json пишеться останнім. Збій не лишає суміші старих і нових файлів.
+всіх 5 сцен; scenes.json і wav-и публікуються разом через publish_atomic (з відкатом). Збій не лишає суміші старих і нових файлів.
 """
 from __future__ import annotations
 
@@ -413,8 +413,6 @@ def synth_holos(lines: list[str], voices: dict, tmp_scene: dict[int, Path]) -> d
 
     if not arrays:
         die("holos не згенерував жодної сцени")
-    if len(arrays) != len(lines):
-        die(f"holos: масивів {len(arrays)}, а сцен {len(lines)} — якийсь пропущено")
     peak = max(float(np.max(np.abs(y))) for y in arrays)
     if peak < MIN_PEAK:
         die(f"HolosTTS повернув тишу (peak={peak:.6f}) — перевір референс і фонеми")

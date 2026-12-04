@@ -161,7 +161,7 @@ class RunLogger:
                "bytes": p.stat().st_size if exists else 0,
                "sha256_12": sha256_12(p) if exists else "",
                "duration": info.get("duration"), "streams": info.get("streams", [])}
-        ok = exists is expect
+        ok = bool(exists) == bool(expect)
         if ok and expect_dur is not None and rec["duration"] is not None:
             # Наявнiсть файлу ще не DoD: cartoon.mp4 вiд старого прогону «зеленiв», поки мав бути 14.875 s.
             if abs(rec["duration"] - expect_dur) > tol:

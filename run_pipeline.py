@@ -84,7 +84,11 @@ def main():
     stop_on_error = "--no-stop-on-error" not in argv
     only = None
     if "--only" in argv:
-        only = argv[argv.index("--only") + 1]
+        i = argv.index("--only")
+        if i + 1 >= len(argv):
+            print("ERROR: --only потребує значення (напр. 03b_lipsync)")
+            sys.exit(2)
+        only = argv[i + 1]
 
     steps = [(c, s, a) for (c, s, a) in STEPS if only is None or c == only]
     if not steps:

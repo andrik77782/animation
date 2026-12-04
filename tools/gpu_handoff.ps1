@@ -22,6 +22,11 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $OutputEncoding = [System.Text.Encoding]::UTF8
+} catch {}
 $Root      = Split-Path -Parent $PSScriptRoot
 $Python    = Join-Path $Root ".venv\Scripts\python.exe"
 $Comfy     = "http://127.0.0.1:8188"

@@ -27,6 +27,15 @@ FFPROBE = os.environ.get("FFPROBE_PATH") or shutil.which("ffprobe")
 COMFYUI_URL = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
 
 
+def require_ffmpeg() -> str:
+    """Повертає шлях до ffmpeg або кидає зрозумілу RuntimeError (контракт шапки)."""
+    if not FFMPEG:
+        raise RuntimeError(
+            "ffmpeg не знайдено. Встановіть ffmpeg або задайте FFMPEG_PATH (або додайте ffmpeg у PATH)."
+        )
+    return FFMPEG
+
+
 def ltx_frames(duration_s: float, fps: int = FPS) -> int:
     """Кадри LTX за правилом 8k+1 (з буфером +0.5 с з AGENTS.md)."""
     raw = math.ceil((float(duration_s) + 0.5) * fps)
@@ -125,6 +134,8 @@ def preflight_ok(comfy_base: str, min_free_gib: float = MIN_FREE_GIB,
     free, total = nvidia_smi_free_gib()
     if free is None:
         free, total = vram_free_gib(comfy_base)   # NVML мертвий -> хоч щось краще ніж нічого
+    free = float(free or 0.0)
+    total = float(total or 0.0)
     if os.environ.get("PIPELINE_ALLOW_LOW_VRAM") == "1":
         return True, free, total
     # server.py /free лише СТАВИТЬ прапорець у чергу (PromptQueue.set_flag), а

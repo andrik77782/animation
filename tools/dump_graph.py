@@ -17,6 +17,14 @@ def walk(doc):
     return scopes
 
 
+def _node_key(n):
+    nid = n.get("id")
+    try:
+        return (0, int(nid))
+    except (TypeError, ValueError):
+        return (1, str(nid))
+
+
 def main():
     path = sys.argv[1]
     with open(path, encoding="utf-8") as f:
@@ -33,7 +41,7 @@ def main():
             else:
                 byid[str(l[0])] = tuple(l[1:])
         print(f"\n===== scope '{prefix or '(root)'}' : {len(nodes)} node(ів), {len(links)} link(ів) =====")
-        for n in sorted(nodes, key=lambda x: str(x.get("id"))):
+        for n in sorted(nodes, key=_node_key):
             if n.get("type") == "MarkdownNote":
                 continue
             wired = []

@@ -7,7 +7,7 @@
 1. **Audio First (`01_generate_voice.py`)**: Таймінги сцен визначаються виключно файлами `audio/scene_{id}.wav` та `scenes.json`.
 2. **Character Consistency & Keyframes (`02_generate_images.py`)**:
    - Перед генерацією відео обов'язково генеруються стартові кадри `images/scene_{id}.png`.
-   - Обов'язкове збереження зовнішності 4 героїв із `promts.txt` (через референси Character Sheets / Flux Redux / LoRA) та додавання фіксованого стилістичного суфіксу.
+   - Обов'язкове збереження зовнішності 4 героїв із `promts.txt` (через референси Character Sheets / Flux Redux / LoRA) та додавання фіксованого стилістичного суфіксу (Krea2 Turbo + qwen_image_vae + ReferenceLatent + 05_generate_characters.py).
 3. **Motion & I2V (`03_comfy_runner.py`)**:
    - Промпт для I2V описує ТІЛЬКИ рух камери, міміку та дію (не дублює опис зовнішності з картинки).
    - Перед запуском I2V зображення обов'язково завантажується на сервер через `POST /upload/image`.
@@ -28,13 +28,14 @@
 
 ---
 
-## 4. Автономний цикл розробки: architect → @coder (Qwen 3.8 Flash) → @reviewer (Big Pickle)
+## 4. Автономний цикл розробки: architect → @coder (Qwen 4.0 Flash) → @reviewer (Big Pickle) → @writer (Showrunner)
 
 Цикл живе повністю в OpenCode (`opencode.json`), без зовнішніх оркестраторів:
 
 - **`architect`** (primary, хмарна модель) — Архітектор: планує, пише `TASK_SPEC.md`, керує GPU/ComfyUI, приймає результат і робить коміт.
-- **`coder`** (subagent, `local-llama/qwen3.8-local` = Qwen 3.8 Flash) — робочі руки: код, тести, JSON.
+- **`coder`** (subagent, `local-llama/qwen4-local` = Qwen 4.0 Flash) — робочі руки: код, тести, JSON.
 - **`reviewer`** (subagent, `opencode/big-pickle`) — незалежний read-only аудит.
+- **`writer`** (subagent, `google/gemini-4.0-flash` / `local-gemma/gemma-4-26b-a4b`) — Шоуранер/Сценарист UA: формулює диалоги, оформляє сцени, допомагає редагувати `promts.txt` та `scenes.json`, генерує TTS-скрипти для крока 01.
 
 1. **Головний закон проєкту**: `PROJECT_GOAL.md` у корені проєкту. Уточнюючих a/b-питань користувачу не ставимо — технічні рішення ухвалює Архітектор.
 2. **Архітектор**: досліджує кодову базу, звіряє реальні імена моделей/входів через MCP `comfyui` або `tools/object_info.json`, формулює вузьке ТЗ у `TASK_SPEC.md` (мета, файли, контракти, обмеження, команди перевірки) і делегує його субагенту `@coder` інструментом `subagent` (`agent: "coder"`). Реалізацію коду Архітектор руками не редагує.

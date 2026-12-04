@@ -28,8 +28,6 @@ VIDEOS_DIR = ROOT / "videos"
 AUDIO_DIR = ROOT / "audio"
 SCENES_JSON = ROOT / "scenes.json"
 
-FFMPEG = media.FFMPEG
-FFPROBE = media.FFPROBE
 FPS = media.FPS
 
 
@@ -94,8 +92,12 @@ def main():
         tmp_out = out.with_name(out.stem + ".tmp" + out.suffix)
         if tmp_out.exists():
             tmp_out.unlink()
+        try:
+            ffmpeg = media.require_ffmpeg()
+        except RuntimeError as exc:
+            die(f"scene_{sid}: {exc}")
         cmd = [
-            FFMPEG, "-y", "-i", str(vin), "-i", str(ain),
+            ffmpeg, "-y", "-i", str(vin), "-i", str(ain),
             "-filter_complex", filt,
             "-map", vmap, "-map", "[a]",
             "-c:v", "copy" if vmap == "0:v:0" else "libx264",

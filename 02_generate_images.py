@@ -209,7 +209,7 @@ def generate_and_record(graph: dict, out: Path, inputs: dict) -> None:
 
 
 def resolve_slots(hero_keys: list, heroes: dict, on_disk: set, scene_label: str):
-    """Жорстка валідація героїв сцени -> [(hero, strength)], fatal на будь-якій нестачі.
+    """Жорстка валідація героїв сцени -> list[str]: hero keys у порядку сцени, fatal на будь-якій нестачі.
 
     Тихо кинути героя = порушити контракт promts.txt, тому тут немає warn-шляху.
     """

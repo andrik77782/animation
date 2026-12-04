@@ -20,13 +20,14 @@
     python tools/ui_to_api.py workflows/ref_ltx23_i2v.json out.json --validate
 """
 import json
+import os
 import subprocess
 import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-COMFYUI = "http://127.0.0.1:8188"
+COMFYUI = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
 SNAPSHOT = Path(__file__).resolve().parent / "object_info.json"
 VALIDATOR = Path(__file__).resolve().parent / "validate_workflow.py"
 

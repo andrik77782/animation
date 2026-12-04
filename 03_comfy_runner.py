@@ -38,7 +38,7 @@ VIDEO_GRAPH = WORKFLOWS_DIR / "video_i2v_api.json"
 AUDIO_GRAPH = WORKFLOWS_DIR / "audio_workflow_api.json"
 
 COMFYUI = media.COMFYUI_URL
-FPS = 24
+FPS = media.FPS
 MUSIC_PROMPT = media.MUSIC_PROMPT  # єдине джерело правди — tools/media.py (контракт 03 -> 04)
 
 
@@ -59,7 +59,10 @@ def motion_prompts() -> dict:
         for line in PROMTS_TXT.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line.startswith("[motion_") and "]" in line:
-                key = int(line[len("[motion_") : line.index("]")])
+                try:
+                    key = int(line[len("[motion_") : line.index("]")])
+                except ValueError:
+                    die(f"promts.txt: некоректний рядок {line!r} — очікується [motion_N]")
                 out[key] = line[line.index("]") + 1 :].strip()
     return out
 
@@ -142,7 +145,9 @@ def main():
             die(f"scene_{idx}: не вдалося прочитати {voice} як WAV ({exc}) — перегенеруй 01")
         if audio_sha != s["sha256"]:
             die(f"scene_{idx}: audio/scene_{idx}.wav не відповідає scenes.json — перегенеруй 01")
-        prompt = motions.get(idx) or s["text"]
+        prompt = motions.get(idx)
+        if not prompt:
+            die(f"scene_{idx}: у promts.txt немає [motion_{idx}] — I2V-промпт мусить описувати ТІЛЬКИ рух (AGENTS.md §1.3).")
         frames = media.ltx_frames(s["duration"])
         inputs = {
             "kind": "video_i2v",
@@ -169,9 +174,7 @@ def main():
             "IMAGE": uploaded_img,
             "AUDIO": uploaded_aud,
             "PROMPT": prompt,
-            "DURATION": round(s["duration"], 3),
             "FRAMES": str(frames),  # ComfyMathExpression приймає STRING, не int
-            "SCENE": idx,
         }
         print(f"  [SEND] scene_{idx}: frames={mapping['FRAMES']}  prompt={mapping['PROMPT']}")
         files = run_workflow(substitute(load_graph(VIDEO_GRAPH), mapping), VIDEOS_DIR, f"scene_{idx}",
@@ -223,11 +226,15 @@ def main():
                 # Shortcut ЛИШЕ для старого формату (без "inputs"): порiвнюємо всi поля,
                 # якi тодi писалися. Новий-але-застарiлий meta сюди НЕ потрапляє.
                 meta = artifacts.read_meta(background) or {}
+                try:
+                    legacy_dur = float(meta.get("duration", 0))
+                except (TypeError, ValueError):
+                    legacy_dur = -1.0
                 if ("inputs" not in meta
                         and meta.get("graph_sha256") == bg_inputs["graph_sha256"]
                         and meta.get("prompt") == MUSIC_PROMPT
                         and meta.get("seed") == media.MUSIC_SEED
-                        and abs(float(meta.get("duration", 0)) - total_dur) <= 0.01):
+                        and abs(legacy_dur - total_dur) <= 0.01):
                     artifacts.write_meta(background, bg_inputs)
                     print(f"  [skip] {background.name} — legacy-метаданi збiглися, YuE2 не перезапускаємо")
                     regen = False
@@ -262,7 +269,7 @@ def main():
                     shutil.copy2(src, tmp_bg)
                 else:
                     # YuE2 вiддає flac; 04 очiкує саме background.wav. Транскодуємо в tmp, публiкуємо пiсля успiху.
-                    r = subprocess.run([media.FFMPEG, "-y", "-i", str(src), str(tmp_bg)],
+                    r = subprocess.run([media.require_ffmpeg(), "-y", "-i", str(src), str(tmp_bg)],
                                        capture_output=True, text=True)
                     if r.returncode != 0:
                         print(r.stderr[-1500:])

@@ -33,7 +33,7 @@ if ($Log) {
     if (Test-Path $Log) {
         $lines += ''
         $lines += ('--- last ' + $Tail + ' lines ---')
-        $lines += (Get-Content -Path $Log -Tail $Tail)
+        $lines += (Get-Content -Path $Log -Tail $Tail -Encoding UTF8)
     } else {
         $lines += '(log file not found at that path)'
     }

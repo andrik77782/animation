@@ -1,6 +1,11 @@
 # probe_scene0.ps1 - скоупена проба 03 на ОДНІЙ сцені, з гарантованим поверненням llama.
 # Не gpu_handoff.ps1: run_pipeline EXPECT["03_video"] = усi 5 вiдео -> хибний FAILED на скоупенiй пробi.
 $ErrorActionPreference = "Continue"
+
+try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $OutputEncoding = [System.Text.Encoding]::UTF8
+} catch {}
 $Root    = Split-Path -Parent $PSScriptRoot
 $Python  = Join-Path $Root ".venv\Scripts\python.exe"
 $Comfy   = "http://127.0.0.1:8188"

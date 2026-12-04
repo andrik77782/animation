@@ -30,10 +30,6 @@ LIPSYNC_SUFFIX = "_lipsync.mp4"
 GRADE = "eq=contrast=1.03:saturation=1.06,vibrance=intensity=0.15,noise=alls=4:allf=t+u,vignette=PI/5"
 
 
-FFMPEG = media.FFMPEG  # single source of truth (tools/media.py), same path as 03b
-FFPROBE = media.FFPROBE
-
-
 def background_problem(meta_inputs: dict, cur_sha: str, want_total: float):
     """None = фон свіжий; інакше — людське повідомлення про проблему.
 
@@ -190,16 +186,21 @@ def main():
         sys.exit(1)
 
     print("Assembling final cartoon ...")
+    try:
+        ffmpeg = media.require_ffmpeg()
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}")
+        sys.exit(1)
     tmp_final = OUTPUT_DIR / ".cartoon.tmp.mp4"
     if tmp_final.exists():
         tmp_final.unlink()
     cmd = [
-        FFMPEG, "-y", *all_inputs,
+        ffmpeg, "-y", *all_inputs,
         "-filter_complex", fc,
         "-map", "[vout]", "-map", "[aout]",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium", "-crf", "20",
         "-c:a", "aac", "-b:a", "192k",
-        "-r", "24",
+        "-r", str(FPS),
         str(tmp_final)
     ]
 
