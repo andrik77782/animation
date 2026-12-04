@@ -46,7 +46,7 @@ FEATURE_TAIL = {
     "georgie": "кабіни",
     "elly": "вода",
     "tygo": "ззаду",
-    "bobby": "склом",
+    "bobby": "бегемота",
 }
 
 
@@ -97,8 +97,11 @@ class TestParseDraft(unittest.TestCase):
         # «Фішка: …кабіни.Cute …» — остання кирилична лiтера належить feature
         for slug, tail in FEATURE_TAIL.items():
             with self.subTest(slug=slug):
-                self.assertTrue(self.by_slug[slug]["feature"].endswith(tail),
-                                self.by_slug[slug]["feature"])
+                feature = self.by_slug[slug]["feature"]
+                self.assertTrue(feature.endswith(tail), feature)
+                # фiшка повнiстю українська: англiйський промт не просочується в неї
+                self.assertNotRegex(feature, "[A-Za-z]")
+                self.assertRegex(feature, "[а-яіїєґА-ЯІЇЄҐ]$")
 
     def test_prompt_is_the_english_part_only(self):
         # «Фішка» не повинна залишити кирилицю в промті (вона приклеєна без пробілу)
