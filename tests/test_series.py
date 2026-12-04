@@ -188,6 +188,105 @@ class TestLint(SeriesTestBase):
         self.assertIn("сцена 1", out)
 
 
+class TestPromote(SeriesTestBase):
+    """§3: promote — варіанти -> locked-шлях characters/<hero>.png + sidecar meta."""
+
+    def make_variants(self, slug="chunky-friends"):
+        """Серія + тека variants з index.json у реальному форматі 05.
+
+        Формат index.json (з characters/variants/index.json у репо):
+        {"generated_at": ..., "graph_sha256": ...,
+         "characters": [{"slug": "georgie", "name": ..., "title_uk": ...,
+                         "variants": [{"file": "georgie/variant_01_classic.png",
+                                        "variant": "classic", "seed": ..., "ok": true}]}]}
+        """
+        s_dir = self.make_series(slug)
+        v_dir = s_dir / "characters" / "variants"
+        v_dir.mkdir(parents=True)
+        index = {
+            "generated_at": "2026-12-04T00:00:00+00:00",
+            "graph_sha256": "abc",
+            "characters": [
+                {
+                    "slug": "georgie",
+                    "name": "Жоржик — Georgie",
+                    "title_uk": "Екскаватор-Жираф",
+                    "variants": [{"file": "georgie/variant_01_classic.png",
+                                  "variant": "classic", "seed": 100042, "ok": True}],
+                },
+            ],
+        }
+        (v_dir / "index.json").write_text(
+            json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+        return s_dir, v_dir
+
+    def test_promote_variant_copies_and_writes_meta(self):
+        s_dir, v_dir = self.make_variants()
+        src = v_dir / "georgie" / "variant_01_classic.png"
+        src.parent.mkdir()
+        src.write_bytes(b"PNGDATA")
+        rc, out = self.run_main(["promote", "chunky-friends",
+                                 "--variant", "georgie/variant_01_classic.png"])
+        self.assertEqual(rc, 0)
+        dst = s_dir / "characters" / "georgie.png"
+        self.assertTrue(dst.is_file())
+        self.assertEqual(dst.read_bytes(), b"PNGDATA")
+        meta_path = s_dir / "characters" / "georgie.meta.json"
+        self.assertTrue(meta_path.is_file())
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        self.assertEqual(meta["source_variant"], "georgie/variant_01_classic.png")
+        self.assertIn("promoted_at", meta)
+        self.assertIn("скопійовано", out)
+
+    def test_promote_nothing_selected_and_no_index_dies(self):
+        # Без --variant/--all: die з переліком героїв і варіантів.
+        self.make_variants()
+        with self.assertRaises(SystemExit) as ctx:
+            self.run_main(["promote", "chunky-friends"])
+        self.assertEqual(ctx.exception.code, 1)
+        # Без index.json узагалі: die з підказкою «спочатку згенеруй варіанти (05)».
+        s_dir, _ = self.make_variants("no-index-series")
+        (s_dir / "characters" / "variants" / "index.json").unlink()
+        with self.assertRaises(SystemExit) as ctx:
+            self.run_main(["promote", "chunky-friends"])
+        self.assertEqual(ctx.exception.code, 1)
+
+    def test_promote_twice_without_force_skips(self):
+        s_dir, v_dir = self.make_variants()
+        src = v_dir / "georgie" / "variant_01_classic.png"
+        src.parent.mkdir()
+        src.write_bytes(b"FIRST")
+        rc, _ = self.run_main(["promote", "chunky-friends", "--all"])
+        self.assertEqual(rc, 0)
+        src.write_bytes(b"SECOND")
+        rc, out = self.run_main(["promote", "chunky-friends", "--all"])
+        self.assertEqual(rc, 0)
+        self.assertIn("пропущено", out)
+        self.assertEqual((s_dir / "characters" / "georgie.png").read_bytes(), b"FIRST")
+
+    def test_promote_all_is_deterministic_alphabetical(self):
+        s_dir, v_dir = self.make_variants()
+        hero_dir = v_dir / "georgie"
+        hero_dir.mkdir()
+        files = ["variant_01_classic.png", "variant_02_chunky.png"]
+        for name, data in zip(files, (b"CLASSIC", b"CHUNKY")):
+            (hero_dir / name).write_bytes(data)
+        # index.json із навмисно переворотом порядку: --all мусить узяти ПЕРШИЙ
+        # за алфавітом (classic), а не перший за списком.
+        idx_path = v_dir / "index.json"
+        idx = json.loads(idx_path.read_text(encoding="utf-8"))
+        idx["characters"][0]["variants"] = [
+            {"file": "georgie/variant_02_chunky.png", "variant": "chunky", "seed": 1, "ok": True},
+            {"file": "georgie/variant_01_classic.png", "variant": "classic", "seed": 2, "ok": True},
+        ]
+        idx_path.write_text(json.dumps(idx, ensure_ascii=False), encoding="utf-8")
+        rc, _ = self.run_main(["promote", "chunky-friends", "--all"])
+        self.assertEqual(rc, 0)
+        self.assertEqual((s_dir / "characters" / "georgie.png").read_bytes(), b"CLASSIC")
+        meta = json.loads((s_dir / "characters" / "georgie.meta.json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["source_variant"], "georgie/variant_01_classic.png")
+
+
 class TestStatus(SeriesTestBase):
     """§3.6: status друкує наявні артефакти."""
 

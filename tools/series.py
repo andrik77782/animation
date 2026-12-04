@@ -46,14 +46,17 @@ python tools/series.py new "<title>" --slug X [--draft чернетка.txt] [--
 python tools/series.py episode <series> --number N --slug E --title T [--scenes 5] [--force]
 python tools/series.py lint <series> eNN_<slug> [--after-voice]
 python tools/series.py status <series>
+python tools/series.py promote <series> [--variant <file.png>] [--all] [--force]
 ```
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -346,6 +349,100 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------- promote
+
+def _promote_one(src: Path, dst: Path, source_variant: str) -> None:
+    """Атомарне копіювання варіанта в locked-шлях + sidecar <hero>.meta.json.
+
+    Тимчасовий файл у тій самій теці + os.replace — той самий патерн, що в
+    tools/artifacts.py: читач ніколи не бачить напівзаписаного файлу.
+    """
+    tmp = dst.with_name(dst.name + ".tmp")
+    try:
+        tmp.write_bytes(src.read_bytes())
+        os.replace(tmp, dst)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+    meta = dst.with_name(dst.stem + ".meta.json")
+    payload = {
+        "source_variant": source_variant,
+        "promoted_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    mtmp = meta.with_name(meta.name + ".tmp")
+    try:
+        mtmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(mtmp, meta)
+    finally:
+        try:
+            mtmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def cmd_promote(args: argparse.Namespace) -> int:
+    """Варіанти зовнішності -> locked-шлях series/<slug>/characters/<hero>.png.
+
+    Герой визначається по index.json теки варіантів (формат 05:
+    {"characters": [{"slug": ..., "variants": [{"file": "<hero>/variant_NN_x.png", ...}]}]}).
+    """
+    _validate_slug(args.series)
+    s_dir = _series_dir(args.series)
+    if not (s_dir / "series.json").is_file():
+        die(f"Серію не знайдено: {s_dir}")
+    v_dir = s_dir / "characters" / "variants"
+    index_path = v_dir / "index.json"
+    if not index_path.is_file():
+        die(f"{index_path} відсутній — спершу згенеруй варіанти: "
+            f"python 05_generate_characters.py --series {args.series}")
+
+    data = _read_json(index_path)
+    chars = data.get("characters") or []
+    hero_variants = {}
+    for c in chars:
+        slug = c.get("slug")
+        if not slug:
+            continue
+        hero_variants[slug] = sorted(
+            str(v["file"]) for v in (c.get("variants") or []) if isinstance(v, dict) and v.get("file"))
+
+    targets = []   # [(hero, rel_file)]
+    if args.all:
+        # Детерміновано: перший за алфавітом варіант кожного героя.
+        for slug in sorted(hero_variants):
+            files = hero_variants[slug]
+            if files:
+                targets.append((slug, files[0]))
+    elif args.variant:
+        for slug in sorted(hero_variants):
+            for rel_file in hero_variants[slug]:
+                if rel_file == args.variant or Path(rel_file) == Path(args.variant) \
+                        or Path(rel_file).name == Path(args.variant).name:
+                    targets.append((slug, rel_file))
+                    break
+        if not targets:
+            die(f"--variant {args.variant!r}: не знайдено в {index_path} — герой не визначено")
+    else:
+        listing = "\n".join(
+            f"  {slug}: {', '.join(hero_variants[slug]) or '(немає варіантів)'}"
+            for slug in sorted(hero_variants))
+        die(f"Обери варіант: --variant <file.png> або --all. У {index_path}:\n{listing}")
+
+    for slug, rel_file in targets:
+        src = v_dir / rel_file
+        dst = s_dir / "characters" / f"{slug}.png"
+        if not src.is_file():
+            die(f"{slug}: файл варіанта не знайдено: {src}")
+        if dst.exists() and not args.force:
+            print(f"{slug} -> пропущено ({dst} вже існує; --force щоб перезаписати)")
+            continue
+        _promote_one(src, dst, rel_file)
+        print(f"{slug} -> скопійовано ({rel_file})")
+    return 0
+
+
 # ---------------------------------------------------------------- main
 
 def build_parser() -> argparse.ArgumentParser:
@@ -378,6 +475,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("status", help="стан епізодів серії")
     p_status.add_argument("series")
     p_status.set_defaults(func=cmd_status)
+
+    p_prom = sub.add_parser("promote", help="обрані варіанти -> locked-шлях characters/<hero>.png")
+    p_prom.add_argument("series")
+    p_prom.add_argument("--variant", help="файл варіанта (шлях відносно теки variants)")
+    p_prom.add_argument("--all", action="store_true",
+                        help="для кожного героя — перший за алфавітом варіант")
+    p_prom.add_argument("--force", action="store_true", help="перезаписати наявний locked-файл")
+    p_prom.set_defaults(func=cmd_promote)
 
     return parser
 

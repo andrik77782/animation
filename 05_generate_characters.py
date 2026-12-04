@@ -14,6 +14,7 @@
     python 05_generate_characters.py --variants 12 --force
     python 05_generate_characters.py --only georgie,elly
     python 05_generate_characters.py --draft чернетка.txt --out characters/variants
+    python 05_generate_characters.py --series chunky-friends   # out = series/<slug>/characters/variants
 
 --plan — ПОВНІСТЮ офлайновий: парсить чернетка.txt і друкувати героїв/варіанти/
 шляхи, жодного запиту до ComfyUI (ані /system_stats, ані validate_workflow).
@@ -329,12 +330,27 @@ def parse_args(argv=None):
     p.add_argument("--force", action="store_true", help="перегенерувати навiть якщо файл свіжий")
     p.add_argument("--keep-going", dest="keep_going", action="store_true",
                    help="помилка одного варiанта не валить решту, наприкiнцi exit 1")
-    p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="тека результату (default characters/variants)")
+    p.add_argument("--series", default=None,
+                   help="slug серії: вихід у series/<slug>/characters/variants "
+                        "(те саме, що дає workspace.characters_dir для епізодів серії)")
+    p.add_argument("--out", type=Path, default=None,
+                   help="тека результату (default characters/variants, "
+                        "а з --series — series/<slug>/characters/variants)")
     p.add_argument("--draft", type=Path, default=DEFAULT_DRAFT, help="шлях до чернетка.txt")
     args = p.parse_args(argv)
     if args.variants < 1:
         p.error("--variants має бути >= 1")
+    args.out = resolve_out(args)   # default --out обчислюємо ПІСЛЯ парсингу (інакше --series не спрацює)
     return args
+
+
+def resolve_out(args) -> Path:
+    """Дефолтний --out залежить від --series; тому це функція, а не module-level константа."""
+    if args.out is not None:
+        return args.out
+    if args.series:
+        return ROOT / "series" / args.series / "characters" / "variants"
+    return DEFAULT_OUT
 
 
 def filter_characters(characters: list, only):
@@ -403,6 +419,10 @@ def main(argv=None):
     if args.plan:
         print_plan(args, style, characters)
         return
+
+    if args.series and not (ROOT / "series" / args.series / "series.json").is_file():
+        die(f"Серію не знайдено: {ROOT / 'series' / args.series} — "
+            f"спочатку: python tools/series.py new ...")
 
     # Жива частина: ComfyUI має бути онлайн (як у 02), інакше — помилка, без заглушок.
     if not comfy_up():
