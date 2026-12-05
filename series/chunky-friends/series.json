@@ -1,0 +1,13 @@
+{
+  "slug": "chunky-friends",
+  "title": "Чанкі-Друзі",
+  "style": ", 3D cartoon render, soft studio lighting, pastel colors, cute rounded shapes, big expressive eyes, cinematic depth of field, high detail --ar 16:9",
+  "fps": 24,
+  "max_scene_sec": 4.5,
+  "characters": [
+    "georgie",
+    "elly",
+    "tygo",
+    "bobby"
+  ]
+}

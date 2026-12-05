@@ -1,0 +1,149 @@
+, 3D cartoon render, soft studio lighting, pastel colors, cute rounded shapes, big expressive eyes, cinematic depth of field, high detail --ar 16:9
+[georgie] cute yellow and brown spotted giraffe-excavator hybrid character, an excavator with giraffe pattern paint, two cute little giraffe horns and ears on the cab roof, a long yellow-and-brown spotted mechanical excavator arm shaped like a giraffe neck ending in a metal scoop, black rubber tracks, big expressive green eyes on the windshield, cheerful smile on the front grille
+[elly] cute red and blue baby elephant fire truck hybrid girl character, a chunky toy fire engine with big cute elephant ears on the sides of the cab, a cute small bow on the cab roof, a flexible red fire hose shaped like an elephant trunk on the front bumper, a flashing light on the roof, big expressive brown eyes with cute eyelashes on the windshield, happy friendly smile
+[tygo] cute orange and black striped tiger monster truck hybrid character, oversized black knobby tires, cute round tiger ears on the roof, a playful striped tiger tail attached to the back, big expressive blue eyes on the windshield, big confident smile with tiny cute fangs on the front bumper
+[bobby] cute purple and blue baby hippo dump truck hybrid character, chunky rounded cab, small cute hippo ears on the cab roof, an open cargo bowl behind the cab that tips and unloads like a dump truck, the bowl is one smooth plump rounded pod like a fat teardrop, purple-blue sides swelling outward in a single continuous curve like a hippo round belly, unbroken seamless skin without panel seams or pleats, soft rounded upper rim, deep empty inside ready for cargo, hinged tailgate at the back, big chunky wheels, big expressive eyes on the windshield, wide goofy smile on the front bumper
+[scene_0] heroes: georgie, elly, tygo, bobby | prompt: apple orchard at sunrise, red festival bunting strung between trees, baskets of apples along the path, soft golden light
+[scene_1] heroes: georgie | prompt: georgie beside a heavily loaded apple tree, full baskets of red apples around her, morning light
+[scene_2] heroes: bobby | prompt: bobby on the orchard path with a tall stack of empty baskets on his cargo bed, looking around confused
+[scene_3] heroes: bobby, elly | prompt: elly beside bobby, pointing her trunk-hose at the baskets stacked on his bed, sunny path
+[scene_4] heroes: tygo | prompt: tygo bursting onto the orchard path in a cloud of dust, festival decorations behind
+[scene_5] heroes: georgie, tygo | prompt: georgie and tygo near the old wooden bridge at the orchard edge, stream below, warning mood
+[scene_6] heroes: tygo | prompt: tygo posing proudly on the path, chest puffed, festival bunting behind
+[scene_7] heroes: elly, tygo | prompt: elly leaning close to tygo, pleading expression, soft morning light
+[scene_8] heroes: tygo | prompt: tygo grinning with a tiny shrug, dust settling around him
+[scene_9] heroes: bobby | prompt: bobby loading apples from a basket into his cargo bed, apples filling the bowl
+[scene_10] heroes: tygo, bobby | prompt: tygo with a cake box on his front hood, bobby watching with concern
+[scene_11] heroes: georgie | prompt: georgie watching from the path, worried expression, bridge in the distance
+[scene_12] heroes: tygo | prompt: tygo racing along the orchard path toward the old bridge, dust trail, motion blur
+[scene_13] heroes: tygo | prompt: tygo on a narrow path, leaves flying around him, fence posts flashing past
+[scene_14] heroes: tygo | prompt: tygo speeding past a crooked wooden SLOW sign near the bridge
+[scene_15] heroes: tygo | prompt: tygo on the old narrow wooden bridge, planks slightly bent, stream below
+[scene_16] heroes: tygo | prompt: close view of tygo's front tire on a cracked wooden plank, splinters flying
+[scene_17] heroes: tygo | prompt: tygo's small cargo cart tilting on the bridge, apples spilling into the air
+[scene_18] heroes: tygo | prompt: apples bouncing off the bridge rail and dropping toward the stream
+[scene_19] heroes: tygo | prompt: the old bridge sagging, cake box sliding across tygo's hood toward the edge
+[scene_20] heroes: tygo | prompt: wide shot of tygo hanging at the broken edge of the bridge, apples floating in the stream below
+[scene_21] heroes: tygo | prompt: tygo with his eyes lowered, guilty expression, broken bridge behind
+[scene_22] heroes: elly, tygo | prompt: elly skidding to a stop beside the broken bridge, alarmed, hose raised
+[scene_23] heroes: georgie, tygo | prompt: georgie arriving at the bridge, looking at the broken planks, tygo still stuck
+[scene_24] heroes: bobby | prompt: bobby at the stream bank, watching apples float away, worried
+[scene_25] heroes: georgie, tygo | prompt: georgie calm beside the stream, tygo stuck on the bridge edge
+[scene_26] heroes: georgie, tygo | prompt: georgie extending her long scoop arm toward tygo on the bridge
+[scene_27] heroes: tygo | prompt: tygo holding the scoop, more cracks spreading in the bridge planks
+[scene_28] heroes: elly | prompt: elly aiming her trunk-hose at the floating apples, determined
+[scene_29] heroes: bobby, elly | prompt: bobby watching the apples drift faster downstream, elly spraying
+[scene_30] heroes: elly | prompt: elly with her hose drooping, embarrassed, tiny spray
+[scene_31] heroes: georgie | prompt: georgie standing by the stream, thinking, looking downstream
+[scene_32] heroes: tygo | prompt: tygo with his head down, ashamed, broken bridge around him
+[scene_33] heroes: bobby, tygo | prompt: bobby gently nudging tygo's tire, kind expression
+[scene_34] heroes: elly, tygo | prompt: elly leaning against tygo's big tire in a hug, tygo half-smiling
+[scene_35] heroes: georgie, elly, tygo, bobby | prompt: all four friends gathered by the stream, georgie's scoop raised, determined mood
+[scene_36] heroes: georgie, elly, tygo, bobby | prompt: work site beside the stream, piles of logs and stones, tools and rope, cloudy bright light
+[scene_37] heroes: georgie | prompt: georgie digging a deep hole for a bridge post, soil flying
+[scene_38] heroes: bobby | prompt: bobby rolling in with a bed full of long wooden logs
+[scene_39] heroes: tygo | prompt: tygo pulling a log with a thick rope, tires digging into the ground
+[scene_40] heroes: elly | prompt: elly watering a patch of wildflowers near the work site, happy
+[scene_41] heroes: georgie, elly | prompt: georgie pausing elly's watering with a raised scoop, patient expression
+[scene_42] heroes: elly | prompt: elly pouting with a tiny spray, flowers behind her
+[scene_43] heroes: bobby | prompt: bobby at the work site, tipping his bed to unload logs
+[scene_44] heroes: georgie, bobby | prompt: georgie and bobby placing a log across two stone supports
+[scene_45] heroes: tygo, georgie | prompt: tygo pulling hard on a log, slipping in the mud, georgie watching
+[scene_46] heroes: georgie | prompt: georgie measuring the last gap with her scoop, a short log beside it
+[scene_47] heroes: bobby | prompt: bobby peeking into his cargo bed under a pile of apples, spotting a plank
+[scene_48] heroes: georgie, elly, tygo, bobby | prompt: dark storm clouds over the orchard and stream, friends looking up
+[scene_49] heroes: elly | prompt: elly looking up at the rain, alarmed, water dripping from her ears
+[scene_50] heroes: georgie | prompt: georgie waving her scoop urgently at the friends, rain starting
+[scene_51] heroes: tygo | prompt: the old bridge collapsing into the stream, planks and rails falling, tygo backing away
+[scene_52] heroes: bobby | prompt: bobby at the stream bank in the rain, spotting apples bobbing in the water
+[scene_53] heroes: bobby, georgie | prompt: georgie gesturing toward bobby's cargo bed, bobby backing toward the stream
+[scene_54] heroes: bobby | prompt: bobby's empty cargo bed lowered toward the rushing stream like a giant bowl
+[scene_55] heroes: bobby, tygo | prompt: tygo scooping floating apples into bobby's bed, rain falling
+[scene_56] heroes: elly | prompt: elly aiming her hose at a floating wooden plank in the stream
+[scene_57] heroes: georgie, elly | prompt: georgie guiding the plank into the bridge gap with her scoop, elly spraying
+[scene_58] heroes: tygo, georgie | prompt: tygo pulling a rope tied to the last plank, georgie steadying it
+[scene_59] heroes: georgie, elly, tygo, bobby | prompt: the new wooden bridge completed over the stream, rain stopping, friends on the bank
+[scene_60] heroes: elly | prompt: elly cheering in the returning sunlight, sparkling droplets around her
+[scene_61] heroes: bobby | prompt: bobby inspecting a pile of wet apples in his bed, curious
+[scene_62] heroes: georgie | prompt: georgie smiling warmly at her friends, sunlight on the orchard
+[scene_63] heroes: tygo | prompt: tygo standing calmly by the new bridge, serious promise in his eyes
+[scene_64] heroes: elly, tygo | prompt: elly leaning toward tygo with a playful grin
+[scene_65] heroes: tygo | prompt: tygo thinking, then looking at his friends with a smile
+[scene_66] heroes: georgie, elly, tygo, bobby | prompt: festival table under the apple tree, apple pie and baskets of fruit, warm afternoon light
+[scene_67] heroes: bobby | prompt: bobby eyeing a big apple pie, hopeful expression
+[scene_68] heroes: tygo, bobby | prompt: tygo presenting a slightly squashed cake box, bobby watching
+[scene_69] heroes: elly, tygo | prompt: elly laughing at the squashed cake, tygo grinning
+[scene_70] heroes: georgie, elly, tygo, bobby | prompt: all four friends at the festival table, apples and pie, golden afternoon
+[scene_71] heroes: georgie, elly, tygo, bobby | prompt: wide shot of the orchard festival at sunset, four friends laughing at the table
+[motion_0] slow crane down over the orchard as the four friends gather on the path
+[motion_1] georgie lifts a scoop full of apples and smiles proudly
+[motion_2] bobby turns his cab left and right, the basket stack wobbling
+[motion_3] elly taps the baskets, bobby turns and notices them
+[motion_4] tygo revs, bounces on his tires and grins at the camera
+[motion_5] georgie raises her scoop in warning, tygo rolls his eyes
+[motion_6] tygo puffs up and spins his tires in place
+[motion_7] elly leans in, tygo nods reluctantly
+[motion_8] tygo winks and gives a small shrug
+[motion_9] bobby tips a basket and apples roll into his bed
+[motion_10] tygo slides the cake box onto his hood and nods proudly
+[motion_11] slow push in on georgie's worried eyes as she sighs
+[motion_12] fast tracking shot following tygo as he speeds ahead
+[motion_13] camera shakes as tygo honks and zooms past
+[motion_14] the sign wobbles as tygo races past it
+[motion_15] camera tilts as the planks flex under tygo's tires
+[motion_16] close-up: the plank snaps under the tire
+[motion_17] slow motion: apples tumble out of the cart
+[motion_18] apples splash into the water one by one
+[motion_19] the cake box slides forward, tygo grabs for it
+[motion_20] camera pulls back to reveal the floating apples and stranded tygo
+[motion_21] slow push in on tygo's sad eyes
+[motion_22] elly skids in, dust puff, and rushes toward tygo
+[motion_23] georgie's scoop lowers slowly as she surveys the damage
+[motion_24] bobby tips his bed slightly toward the water
+[motion_25] georgie raises her scoop and steps closer
+[motion_26] the scoop arm reaches tygo, he grabs hold
+[motion_27] camera shakes, dust and splinters fall from the bridge
+[motion_28] a powerful water arc shoots from elly's hose
+[motion_29] the water jet pushes the apples further away, bobby's eyes widen
+[motion_30] elly shrinks down and gives a tiny apologetic spray
+[motion_31] georgie looks downstream, then nods to herself
+[motion_32] slow push in on tygo as his eyes glisten
+[motion_33] bobby nudges tygo gently and gives a warm smile
+[motion_34] elly hugs the tire, tygo's frown softens
+[motion_35] the friends gather close, georgie rallies them with her scoop
+[motion_36] crane up over the work site as the four friends take their places
+[motion_37] georgie's scoop digs rhythmically, soil arcs through the air
+[motion_38] bobby arrives and his bed tips, logs shifting
+[motion_39] tygo strains forward, tires spinning, rope tight
+[motion_40] elly sprays a gentle arc over the flowers
+[motion_41] georgie raises her scoop, elly stops mid-spray
+[motion_42] elly droops and lets out a tiny spray
+[motion_43] the bed tips and logs roll out onto the grass
+[motion_44] the log swings into place and settles
+[motion_45] tygo spins his tires, mud splashing, then grins
+[motion_46] georgie compares the log to the gap and tilts her head
+[motion_47] bobby lifts a few apples aside and reveals a wooden plank
+[motion_48] camera tilts up to the dark clouds as the first raindrop falls
+[motion_49] rain begins to fall, elly gasps and looks around
+[motion_50] georgie waves everyone toward the bridge
+[motion_51] the bridge crashes down in a burst of water and splinters
+[motion_52] bobby leans forward and points his cab at the apples
+[motion_53] georgie points at the bed, bobby reverses into position
+[motion_54] bobby wiggles happily and tips his bed toward the water
+[motion_55] apples land in the bed with soft splashes
+[motion_56] elly's water jet pushes the plank toward the bank
+[motion_57] the plank slides into place, georgie nods firmly
+[motion_58] the rope goes tight, tygo's tires dig in, the plank moves
+[motion_59] camera reveals the finished bridge as the rain fades
+[motion_60] elly bounces and sprays a happy fountain
+[motion_61] bobby leans in and sniffs the apples
+[motion_62] georgie nods with a warm smile
+[motion_63] tygo lowers himself and speaks solemnly
+[motion_64] elly leans in and teases him
+[motion_65] tygo looks around at his friends and nods
+[motion_66] camera glides along the table past the food
+[motion_67] bobby leans toward the pie, eyes wide
+[motion_68] tygo slides the cake box onto the table
+[motion_69] elly giggles, a tiny spray puff escaping
+[motion_70] georgie lifts an apple on her scoop like a toast
+[motion_71] slow pull back as the friends laugh together in the sunset
