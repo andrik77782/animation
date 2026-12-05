@@ -1,11 +1,6 @@
 {
-  "engine": "holos",
+  "engine": "ukrainian-tts",
   "sample_rate": 22050,
-  "reference": {
-    "wav": "voice_refs/my_voice.wav",
-    "attestation": "voice_refs/my_voice.json"
-  },
-  "models_dir": "models/holos",
   "default_character": "narrator",
   "characters": {
     "narrator": {

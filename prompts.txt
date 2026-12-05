@@ -1,0 +1,22 @@
+=== СТИЛЬ (фіксований суфікс — рядок з коми, читає style_suffix()) ===
+, 3D cartoon render, soft studio lighting, pastel colors, cute rounded shapes, big expressive eyes, cinematic depth of field, high detail --ar 16:9
+
+=== ГЕРОЇ (character sheets — зовнішність незмінна в усіх кадрах) ===
+[georgie] cute yellow and brown spotted giraffe-excavator hybrid character, an excavator with giraffe pattern paint, two cute little giraffe horns and ears on the cab roof, a long yellow-and-brown spotted mechanical excavator arm shaped like a giraffe neck ending in a metal scoop, black rubber tracks, big expressive green eyes on the windshield, cheerful smile on the front grille
+[elly] cute red and blue baby elephant fire truck hybrid girl character, a chunky toy fire engine with big cute elephant ears on the sides of the cab, a cute small bow on the cab roof, a flexible red fire hose shaped like an elephant trunk on the front bumper, a flashing light on the roof, big expressive brown eyes with cute eyelashes on the windshield, happy friendly smile
+[tygo] cute orange and black striped tiger monster truck hybrid character, oversized black knobby tires, cute round tiger ears on the roof, a playful striped tiger tail attached to the back, big expressive blue eyes on the windshield, big confident smile with tiny cute fangs on the front bumper
+[bobby] cute purple and blue baby hippo dump truck hybrid character, chunky rounded cab, small cute hippo ears on the cab roof, an open cargo bowl behind the cab that tips and unloads like a dump truck, the bowl is one smooth plump rounded pod like a fat teardrop, purple-blue sides swelling outward in a single continuous curve like a hippo round belly, unbroken seamless skin without panel seams or pleats, soft rounded upper rim, deep empty inside ready for cargo, hinged tailgate at the back, big chunky wheels, big expressive eyes on the windshield, wide goofy smile on the front bumper
+
+=== СЦЕНИ ([scene_N] heroes: ... | prompt: статична композиція без руху) ===
+[scene_0] heroes: georgie | prompt: georgie parked on a sunny orchard path on her first day at the job, scoop-arm lowered beside a freshly dug planting hole, baskets of saplings nearby
+[scene_1] heroes: tygo | prompt: tygo stuck wheel-deep in a muddy puddle in the orchard, mud splattered everywhere, front wheels turned hopelessly side to side, worried wide eyes
+[scene_2] heroes: elly, tygo | prompt: elly spraying a shining arc of water from her trunk-hose to wash the mud off tygo, who sits stuck in the puddle
+[scene_3] heroes: bobby | prompt: bobby tipping his dump bed, pouring a pile of red apples and fruit baskets onto the orchard ground
+[scene_4] heroes: georgie, elly, tygo, bobby | prompt: all four friends at a long outdoor table in the orchard, lunch and fruit baskets between them, laughing together
+
+=== MOTION ([motion_N] — ТІЛЬКИ рух камери/дії/міміки, читає 03_comfy_runner.py) ===
+[motion_0] slow dolly in, georgie lowers her scoop arm and digs into the soil, then looks up at the camera and smiles
+[motion_1] gentle push in, tygo bounces and revs, mud flying off his spinning wheels, his eyes growing wider and wider with worry
+[motion_2] slow orbit around the two vehicles, elly water arc sparkling in the sun, tygo sad face turning into a happy grin as the mud washes away
+[motion_3] static camera, bobby bed tipping slowly, apples rolling out one by one, bobby blinking happily at the camera
+[motion_4] slow crane up revealing all four friends sitting together at the table, waving and laughing
