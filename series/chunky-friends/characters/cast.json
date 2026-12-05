@@ -1,22 +1,22 @@
 {
   "georgie": {
     "voice": "Tetiana",
-    "speed": 1.0,
+    "speed": 1,
     "stress": "Dictionary"
   },
   "elly": {
-    "voice": "Tetiana",
-    "speed": 1.0,
+    "voice": "Lada",
+    "speed": 1,
     "stress": "Dictionary"
   },
   "tygo": {
-    "voice": "Mykyta",
-    "speed": 1.0,
+    "voice": "Dmytro",
+    "speed": 1,
     "stress": "Dictionary"
   },
   "bobby": {
-    "voice": "Dmytro",
-    "speed": 1.0,
+    "voice": "Mykyta",
+    "speed": 1,
     "stress": "Dictionary"
   }
 }
